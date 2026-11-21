@@ -38,7 +38,7 @@
 <ContextMenu.Root>
 	<ContextMenu.Trigger>
 		<div
-			class="mb-1.5 rounded-lg border p-1 transition-colors hover:opacity-90"
+			class="mb-1.5 rounded-lg border p-1 transition-opacity hover:opacity-90"
 			style="background-color: {session.categories[0]
 				? session.categories[0].color + '10'
 				: 'var(--muted)'}"
