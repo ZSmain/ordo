@@ -369,26 +369,43 @@
 		});
 	}
 
+	let calendarGoalHits = $derived(
+		(calendarStatisticsQuery?.current?.goalSummary?.dailyGoalHits ?? {}) as Record<string, boolean>
+	);
+
+	let calendarGoalSummary = $derived(calendarStatisticsQuery?.current?.goalSummary ?? null);
+
 	let calendarVisibleStart = $derived.by(() => {
-		const hasGoalHits =
-			Object.keys(calendarStatisticsQuery?.current?.goalSummary?.dailyGoalHits ?? {}).length > 0;
+		const hasGoalHits = Object.keys(calendarGoalHits).length > 0;
 		if (calendarChartData.length === 0 && !hasGoalHits) return null;
 
-		// Always render the full year so early-month activity and goal misses are visible
-		// instead of starting the grid at the first tracked session.
-		return calendarYearStart;
+		let firstActiveDate: Date | null = null;
+		const consider = (date: Date) => {
+			if (!firstActiveDate || date.getTime() < firstActiveDate.getTime()) {
+				firstActiveDate = date;
+			}
+		};
+
+		for (const entry of calendarChartData) {
+			if (entry.duration > 0) consider(entry.date);
+		}
+
+		if (!firstActiveDate && hasGoalHits) {
+			for (const key of Object.keys(calendarGoalHits)) {
+				const date = new Date(`${key}T00:00:00.000Z`);
+				if (!Number.isNaN(date.getTime())) consider(date);
+			}
+		}
+
+		if (!firstActiveDate) return calendarYearStart;
+
+		return new Date(Date.UTC(firstActiveDate.getUTCFullYear(), firstActiveDate.getUTCMonth(), 1));
 	});
 
 	let calendarRangeLabel = $derived.by(() => {
 		if (!calendarVisibleStart) return '';
 		return `From ${formatCalendarSummaryDate(calendarVisibleStart)}`;
 	});
-
-	let calendarGoalHits = $derived(
-		(calendarStatisticsQuery?.current?.goalSummary?.dailyGoalHits ?? {}) as Record<string, boolean>
-	);
-
-	let calendarGoalSummary = $derived(calendarStatisticsQuery?.current?.goalSummary ?? null);
 
 	let calendarMonthSections = $derived.by(() => {
 		// Render the year grid even with no sessions so goal misses still show when goals exist
