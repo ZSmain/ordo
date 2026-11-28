@@ -14,7 +14,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 type AppDb = App.Locals['db'];
 
 /** Subset of the DB client used by goal queries (satisfied by both db and txn). */
-type DbExecutor = Pick<AppDb, 'select' | 'insert' | 'update' | 'delete'>;
+export type DbExecutor = Pick<AppDb, 'select' | 'insert' | 'update' | 'delete'>;
 
 type GoalHistoryRow = {
 	id: number;
@@ -96,7 +96,7 @@ async function fetchGoalRows(
  * Callers never see raw `goal_history` rows.
  */
 export async function getDisplayGoals(
-	db: AppDb,
+	db: DbExecutor,
 	activityIds: number[],
 	now = new Date()
 ): Promise<Map<number, DisplayGoals>> {
@@ -127,16 +127,64 @@ export async function getDisplayGoals(
  * never raw DB rows with `id` / `activityId`.
  */
 export async function getGoalHistoryEntries(
-	db: AppDb,
+	db: DbExecutor,
 	activityId: number
 ): Promise<GoalHistoryEntry[]> {
 	const rows = await fetchGoalRows(db, [activityId]);
 	return rows.map(toEntry);
 }
 
+async function applyGoalChange(
+	executor: DbExecutor,
+	activityId: number,
+	goals: GoalChangeInput,
+	now = new Date()
+): Promise<DisplayGoals> {
+	const next = normalizeGoalValues(goals);
+	const startDate = tomorrowDateKey(now);
+	const today = todayDateKey(now);
+
+	const rows = await fetchGoalRows(executor, [activityId]);
+	const entries = rows.map(toEntry);
+	const current = getActiveGoal(entries, today);
+	const baselineEntries = entries.filter((entry) => entry.startDate !== startDate);
+	const baseline = getActiveGoal(baselineEntries, startDate) ?? EMPTY_GOALS;
+	const existingTomorrow = rows.find((row) => row.startDate === startDate);
+
+	if (goalsEqual(next, baseline)) {
+		if (existingTomorrow) {
+			await executor
+				.delete(goalHistory)
+				.where(and(eq(goalHistory.activityId, activityId), eq(goalHistory.startDate, startDate)));
+		}
+		return { current, pending: null, effectiveDate: null } satisfies DisplayGoals;
+	}
+
+	if (existingTomorrow) {
+		await executor
+			.update(goalHistory)
+			.set({
+				dailyGoal: next.dailyGoal,
+				weeklyGoal: next.weeklyGoal,
+				monthlyGoal: next.monthlyGoal,
+				updatedAt: new Date()
+			})
+			.where(eq(goalHistory.id, existingTomorrow.id));
+	} else {
+		await executor.insert(goalHistory).values({
+			activityId,
+			dailyGoal: next.dailyGoal,
+			weeklyGoal: next.weeklyGoal,
+			monthlyGoal: next.monthlyGoal,
+			startDate
+		});
+	}
+
+	return { current, pending: { ...next }, effectiveDate: startDate } satisfies DisplayGoals;
+}
+
 /**
- * Persist a goal change that takes effect tomorrow. Read-then-write runs
- * inside a transaction so concurrent edits to the same activity serialize.
+ * Persist a goal change that takes effect tomorrow.
  * - Values matching tomorrow's baseline delete any pending row (revert).
  * - Otherwise a single tomorrow row is upserted.
  * Resolves to the activity's display goals after the change.
@@ -147,48 +195,17 @@ export async function scheduleGoalChange(
 	goals: GoalChangeInput,
 	now = new Date()
 ): Promise<DisplayGoals> {
-	const next = normalizeGoalValues(goals);
-	const startDate = tomorrowDateKey(now);
-	const today = todayDateKey(now);
+	return await applyGoalChange(db, activityId, goals, now);
+}
 
-	return await db.transaction(async (tx: DbExecutor) => {
-		const executor = tx;
-		const rows = await fetchGoalRows(executor, [activityId]);
-		const entries = rows.map(toEntry);
-		const current = getActiveGoal(entries, today);
-		const baselineEntries = entries.filter((entry) => entry.startDate !== startDate);
-		const baseline = getActiveGoal(baselineEntries, startDate) ?? EMPTY_GOALS;
-		const existingTomorrow = rows.find((row) => row.startDate === startDate);
-
-		if (goalsEqual(next, baseline)) {
-			if (existingTomorrow) {
-				await executor
-					.delete(goalHistory)
-					.where(and(eq(goalHistory.activityId, activityId), eq(goalHistory.startDate, startDate)));
-			}
-			return { current, pending: null, effectiveDate: null } satisfies DisplayGoals;
-		}
-
-		if (existingTomorrow) {
-			await executor
-				.update(goalHistory)
-				.set({
-					dailyGoal: next.dailyGoal,
-					weeklyGoal: next.weeklyGoal,
-					monthlyGoal: next.monthlyGoal,
-					updatedAt: new Date()
-				})
-				.where(eq(goalHistory.id, existingTomorrow.id));
-		} else {
-			await executor.insert(goalHistory).values({
-				activityId,
-				dailyGoal: next.dailyGoal,
-				weeklyGoal: next.weeklyGoal,
-				monthlyGoal: next.monthlyGoal,
-				startDate
-			});
-		}
-
-		return { current, pending: { ...next }, effectiveDate: startDate } satisfies DisplayGoals;
-	});
+/**
+ * Same as scheduleGoalChange, but runs on an existing executor.
+ */
+export async function scheduleGoalChangeOnExecutor(
+	executor: DbExecutor,
+	activityId: number,
+	goals: GoalChangeInput,
+	now = new Date()
+): Promise<DisplayGoals> {
+	return await applyGoalChange(executor, activityId, goals, now);
 }
