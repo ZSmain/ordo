@@ -20,8 +20,10 @@ export const UNCATEGORIZED_ACTIVITY_CATEGORY: ActivityCategoryDetails = {
 	icon: '📂'
 };
 
+type DbReader = Pick<App.Locals['db'], 'select'>;
+
 export async function getCategoriesForActivityIds(
-	db: App.Locals['db'],
+	db: DbReader,
 	activityIds: number[]
 ): Promise<Map<number, ActivityCategoryDetails[]>> {
 	if (activityIds.length === 0) {
@@ -62,7 +64,7 @@ export async function getCategoriesForActivityIds(
 }
 
 export async function getCategoriesForActivityId(
-	db: App.Locals['db'],
+	db: DbReader,
 	activityId: number
 ): Promise<ActivityCategoryDetails[]> {
 	return (await getCategoriesForActivityIds(db, [activityId])).get(activityId) ?? [];

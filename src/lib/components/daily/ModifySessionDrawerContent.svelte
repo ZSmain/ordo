@@ -203,7 +203,7 @@
 								{startDateValue
 									? startDateValue.toDate(getLocalTimeZone()).toLocaleDateString()
 									: 'Select date'}
-								<ChevronDown class="h-4 w-4" />
+								<ChevronDown />
 							</Button>
 						</Popover.Trigger>
 						<Popover.Content class="w-auto overflow-hidden p-0" align="start">
@@ -261,7 +261,7 @@
 								{endDateValue
 									? endDateValue.toDate(getLocalTimeZone()).toLocaleDateString()
 									: 'Select date'}
-								<ChevronDown class="h-4 w-4" />
+								<ChevronDown />
 							</Button>
 						</Popover.Trigger>
 						<Popover.Content class="w-auto overflow-hidden p-0" align="start">

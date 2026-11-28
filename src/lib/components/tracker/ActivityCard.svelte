@@ -177,14 +177,14 @@
 		>
 			<span class="flex w-full items-start justify-between gap-1">
 				<span
-					class="flex min-w-0 flex-wrap items-center gap-x-1 text-sm font-medium text-foreground"
+					class="flex min-w-0 items-center gap-x-1 text-sm font-medium text-foreground"
 				>
-					<span class="wrap-anywhere">{activity.name}</span>
+					<span class="truncate" title={activity.name}>{activity.name}</span>
 					{#if activity.favorite && showFavoriteStar}
 						<Star class="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
 					{/if}
 					{#if activity.archived}
-						<span class="text-xs font-normal text-muted-foreground">(Archived)</span>
+						<span class="shrink-0 text-xs font-normal text-muted-foreground">(Archived)</span>
 					{/if}
 				</span>
 
@@ -202,7 +202,7 @@
 				</span>
 			</span>
 
-			<span class="flex items-center gap-1.5">
+			<span class="flex min-w-0 items-center gap-1.5">
 				<span
 					class="grid size-6 shrink-0 place-items-center rounded-md bg-[color-mix(in_oklab,var(--category-color)_12%,transparent)] text-sm leading-none"
 					aria-hidden="true"
@@ -210,7 +210,7 @@
 					{activity.icon}
 				</span>
 				{#if currentDaily != null}
-					<span class="text-xs text-muted-foreground">
+					<span class="truncate text-xs text-muted-foreground">
 						Goal: {currentDaily} min/day
 						{#if hasPendingChange}
 							{#if pendingDaily != null}
@@ -221,7 +221,7 @@
 						{/if}
 					</span>
 				{:else if pendingDaily != null}
-					<span class="text-xs text-muted-foreground">
+					<span class="truncate text-xs text-muted-foreground">
 						Goal from {activity.goals.effectiveDate ?? 'tomorrow'}: {pendingDaily} min/day
 					</span>
 				{/if}

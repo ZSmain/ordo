@@ -27,7 +27,7 @@ import {
 	toStartedSessionDto,
 	toStoppedSessionDto
 } from '#lib/server/mappers.js';
-import { getDisplayGoals, scheduleGoalChange } from '#lib/server/goals.js';
+import { getDisplayGoals, scheduleGoalChangeOnExecutor } from '#lib/server/goals.js';
 import { getRemoteContext } from '#lib/server/remote-context.js';
 import {
 	startActiveSession as persistStartedSession,
@@ -36,7 +36,7 @@ import {
 import type { ActivityDto, CategoryWithActivitiesDto } from '#lib/tracker/dtos.js';
 import { command, query, requested } from '$app/server';
 import { error } from '@sveltejs/kit';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import * as v from 'valibot';
 
 const { ...insertCategoryEntries } = insertCategorySchema.entries;
@@ -58,6 +58,23 @@ function sanitizeGoalFields(goals: {
 		weeklyGoal: sanitizeGoalMinutes(goals.weeklyGoal),
 		monthlyGoal: sanitizeGoalMinutes(goals.monthlyGoal)
 	};
+}
+
+async function getCategoryDtosByIds(
+	executor: Pick<App.Locals['db'], 'select'>,
+	categoryIds: number[]
+) {
+	if (categoryIds.length === 0) return [];
+	return await executor
+		.select({
+			id: category.id,
+			name: category.name,
+			color: category.color,
+			icon: category.icon
+		})
+		.from(category)
+		.where(inArray(category.id, categoryIds))
+		.all();
 }
 
 export const getCategoriesWithActivities = query(async () => {
@@ -308,7 +325,6 @@ export const createActivity = command(
 		const { categoryIds, dailyGoal, weeklyGoal, monthlyGoal, ...activityFields } = activityData;
 		const validatedCategoryIds = await requireOwnedCategories(db, userId, categoryIds ?? []);
 
-		// Create the activity (goals live in goal_history)
 		const newActivity = await db
 			.insert(activity)
 			.values({
@@ -318,29 +334,37 @@ export const createActivity = command(
 			.returning()
 			.get();
 
-		if (validatedCategoryIds.length > 0) {
-			const activityCategoryData: InsertActivityCategory[] = validatedCategoryIds.map(
-				(categoryId) => ({
-					activityId: newActivity.id,
-					categoryId
-				})
+		try {
+			if (validatedCategoryIds.length > 0) {
+				const activityCategoryData: InsertActivityCategory[] = validatedCategoryIds.map(
+					(categoryId) => ({
+						activityId: newActivity.id,
+						categoryId
+					})
+				);
+
+				await db.insert(activityCategory).values(activityCategoryData);
+			}
+
+			// Goals take effect tomorrow
+			const goals = await scheduleGoalChangeOnExecutor(
+				db,
+				newActivity.id,
+				sanitizeGoalFields({ dailyGoal, weeklyGoal, monthlyGoal })
 			);
 
-			await db.insert(activityCategory).values(activityCategoryData);
+			const categories = await getCategoryDtosByIds(db, validatedCategoryIds);
+
+			await getCategoriesWithActivities().refresh();
+
+			return toActivityDto(newActivity, goals, categories);
+		} catch (error) {
+			await db
+				.delete(activity)
+				.where(and(eq(activity.id, newActivity.id), eq(activity.userId, userId)))
+				.catch(() => {});
+			throw error;
 		}
-
-		// Goals take effect tomorrow
-		const goals = await scheduleGoalChange(
-			db,
-			newActivity.id,
-			sanitizeGoalFields({ dailyGoal, weeklyGoal, monthlyGoal })
-		);
-
-		await getCategoriesWithActivities().refresh();
-
-		const categories = await getCategoriesForActivityId(db, newActivity.id);
-
-		return toActivityDto(newActivity, goals, categories);
 	}
 );
 
@@ -419,16 +443,22 @@ export const updateActivity = command(
 		// Goal changes take effect tomorrow (history table). Always resolve the
 		// unified display goals so the response never carries stale goal state.
 		const goals = goalsProvided
-			? await scheduleGoalChange(db, id, sanitizeGoalFields({ dailyGoal, weeklyGoal, monthlyGoal }))
+			? await scheduleGoalChangeOnExecutor(
+					db,
+					id,
+					sanitizeGoalFields({ dailyGoal, weeklyGoal, monthlyGoal })
+				)
 			: ((await getDisplayGoals(db, [id])).get(id) ?? {
 					current: null,
 					pending: null,
 					effectiveDate: null
 				});
 
-		await getCategoriesWithActivities().refresh();
+		const categories = validatedCategoryIds
+			? await getCategoryDtosByIds(db, validatedCategoryIds)
+			: await getCategoriesForActivityId(db, id);
 
-		const categories = await getCategoriesForActivityId(db, id);
+		await getCategoriesWithActivities().refresh();
 
 		return toActivityDto(activityUpdate, goals, categories);
 	}

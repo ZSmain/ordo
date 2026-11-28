@@ -38,13 +38,13 @@
 <ContextMenu.Root>
 	<ContextMenu.Trigger>
 		<div
-			class="mb-1.5 rounded-lg border p-1 transition-colors hover:opacity-90"
+			class="mb-1.5 rounded-lg border p-1 transition-opacity hover:opacity-90"
 			style="background-color: {session.categories[0]
 				? session.categories[0].color + '10'
 				: 'var(--muted)'}"
 		>
 			<div class="flex items-start justify-between gap-2">
-				<div class="flex flex-1 items-center gap-3">
+				<div class="flex min-w-0 flex-1 items-center gap-3">
 					<span class="shrink-0 text-lg">{session.activity.icon}</span>
 
 					<div class="min-w-0 flex-1">

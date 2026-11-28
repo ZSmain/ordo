@@ -13,7 +13,7 @@
 	} from '#lib/components/tracker/index.js';
 	import ActivityCard from '#lib/components/tracker/ActivityCard.svelte';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import {
 		selectionStore,
@@ -35,25 +35,6 @@
 	const currentTab = $derived(trackerTabPersistedState.current);
 
 	const tabOrder: TrackerTab[] = ['activities', 'favorites', 'archived'];
-
-	const tabConfig = $derived.by(() => {
-		if (currentTab === 'favorites') {
-			return {
-				label: 'Favorites',
-				Icon: Star
-			};
-		}
-		if (currentTab === 'archived') {
-			return {
-				label: 'Archived',
-				Icon: Archive
-			};
-		}
-		return {
-			label: 'Categories',
-			Icon: LayoutGrid
-		};
-	});
 
 	const user = $derived(page.data?.user);
 
@@ -147,12 +128,8 @@
 		<EmptyState type="no-categories" onCreateCategory={() => (showCreateCategory = true)} />
 	{:else}
 		<div class="mt-8 space-y-4">
-			<div class="flex items-center justify-between gap-3 px-1">
-				<h2 class="text-lg font-semibold text-foreground">
-					{tabConfig.label}
-				</h2>
-				<Select.Root
-					type="single"
+			<div class="px-1">
+				<Tabs.Root
 					value={currentTab}
 					onValueChange={(value) => {
 						if (value && tabOrder.includes(value as TrackerTab)) {
@@ -160,43 +137,21 @@
 						}
 					}}
 				>
-					<Select.Trigger
-						class="h-8 w-8 justify-center p-0 [&>svg:last-child]:hidden"
-						size="sm"
-						aria-label="Select view: {tabConfig.label}"
-					>
-						<span class="flex items-center justify-center">
-							{#if currentTab === 'favorites'}
-								<Star class="size-4" />
-							{:else if currentTab === 'archived'}
-								<Archive class="size-4" />
-							{:else}
-								<LayoutGrid class="size-4" />
-							{/if}
-							<span class="sr-only">{tabConfig.label}</span>
-						</span>
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="activities">
-							<span class="flex items-center gap-2">
-								<LayoutGrid class="size-4" />
-								Categories
-							</span>
-						</Select.Item>
-						<Select.Item value="favorites">
-							<span class="flex items-center gap-2">
-								<Star class="size-4" />
-								Favorites
-							</span>
-						</Select.Item>
-						<Select.Item value="archived">
-							<span class="flex items-center gap-2">
-								<Archive class="size-4" />
-								Archived
-							</span>
-						</Select.Item>
-					</Select.Content>
-				</Select.Root>
+					<Tabs.List variant="line" class="w-full justify-start">
+						<Tabs.Trigger value="activities">
+							<LayoutGrid class="size-4" />
+							Categories
+						</Tabs.Trigger>
+						<Tabs.Trigger value="favorites">
+							<Star class="size-4" />
+							Favorites
+						</Tabs.Trigger>
+						<Tabs.Trigger value="archived">
+							<Archive class="size-4" />
+							Archived
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
 			</div>
 
 			{#if currentTab !== 'favorites'}
