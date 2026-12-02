@@ -5,10 +5,10 @@
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
-	import { ChevronDown, Clock, Plus } from '@lucide/svelte';
+	import { ChevronDown, ChevronsUpDown, Clock, Plus } from '@lucide/svelte';
 	import { formatDuration } from '#lib/time/index.js';
 	import { toast } from 'svelte-sonner';
 
@@ -45,6 +45,7 @@
 	let notes = $state('');
 	let startPopoverOpen = $state(false);
 	let endPopoverOpen = $state(false);
+	let activityPopoverOpen = $state(false);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 
@@ -212,33 +213,60 @@
 						Loading activities...
 					</div>
 				{:else if activitiesQuery?.current && activitiesQuery.current.length > 0}
-					<Select.Root type="single" bind:value={selectedActivityId}>
-						<Select.Trigger class="w-full">
-							{#if selectedActivity}
-								<span class="flex items-center gap-2">
-									<span>{selectedActivity.icon}</span>
-									<span>{selectedActivity.name}</span>
-								</span>
-							{:else}
-								<span class="text-muted-foreground">Select an activity</span>
-							{/if}
-						</Select.Trigger>
-						<Select.Content>
-							{#each activitiesQuery.current as activity (activity.id)}
-								<Select.Item value={String(activity.id)}>
-									<span class="flex items-center gap-2">
-										<span>{activity.icon}</span>
-										<span>{activity.name}</span>
-										{#if activity.categories.length > 0}
-											<span class="text-xs text-muted-foreground">
-												({activity.categories[0].name})
-											</span>
-										{/if}
-									</span>
-								</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
+					<Popover.Root bind:open={activityPopoverOpen}>
+						<Popover.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="outline"
+									role="combobox"
+									aria-expanded={activityPopoverOpen}
+									class="w-full justify-between font-normal"
+									disabled={loading}
+								>
+									{#if selectedActivity}
+										<span class="flex min-w-0 items-center gap-2">
+											<span class="shrink-0">{selectedActivity.icon}</span>
+											<span class="truncate">{selectedActivity.name}</span>
+										</span>
+									{:else}
+										<span class="text-muted-foreground">Select an activity</span>
+									{/if}
+									<ChevronsUpDown class="ml-2 size-4 shrink-0 opacity-50" />
+								</Button>
+							{/snippet}
+						</Popover.Trigger>
+						<Popover.Content class="w-(--bits-popover-anchor-width) p-0" align="start">
+							<Command.Root value={selectedActivityId}>
+								<Command.Input placeholder="Search activities..." />
+								<Command.List>
+									<Command.Empty>No activities found.</Command.Empty>
+									<Command.Group>
+										{#each activitiesQuery.current as activity (activity.id)}
+											<Command.Item
+												value={String(activity.id)}
+												keywords={[activity.name]}
+												onSelect={() => {
+													selectedActivityId = String(activity.id);
+													activityPopoverOpen = false;
+												}}
+											>
+												<span class="flex min-w-0 items-center gap-2">
+													<span class="shrink-0">{activity.icon}</span>
+													<span class="truncate">{activity.name}</span>
+													{#if activity.categories.length > 0}
+														<span class="truncate text-xs text-muted-foreground">
+															({activity.categories[0].name})
+														</span>
+													{/if}
+												</span>
+											</Command.Item>
+										{/each}
+									</Command.Group>
+								</Command.List>
+							</Command.Root>
+						</Popover.Content>
+					</Popover.Root>
 				{:else}
 					<div class="rounded-md border p-3 text-center text-sm text-muted-foreground">
 						No activities found. Create an activity first.
@@ -247,9 +275,9 @@
 			</div>
 
 			<div class="space-y-3 rounded-lg bg-muted/50 p-3">
-				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground"
-					>START TIME</Label
-				>
+				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground">
+					START TIME
+				</Label>
 
 				<div class="flex justify-center gap-2">
 					<Popover.Root bind:open={startPopoverOpen}>
@@ -286,8 +314,10 @@
 									size="sm"
 									onclick={() => adjustTime('start', mins)}
 									disabled={loading}
-									class="rounded-md px-2 text-xs">{mins}m</Button
+									class="rounded-md px-2 text-xs"
 								>
+									{mins}m
+								</Button>
 							{/each}
 						</div>
 						<div class="grid grid-cols-3 gap-1">
@@ -297,8 +327,10 @@
 									size="sm"
 									onclick={() => adjustTime('start', mins)}
 									disabled={loading}
-									class="rounded-md px-2 text-xs">+{mins}m</Button
+									class="rounded-md px-2 text-xs"
 								>
+									+{mins}m
+								</Button>
 							{/each}
 						</div>
 					</div>
@@ -306,9 +338,9 @@
 			</div>
 
 			<div class="space-y-3 rounded-lg bg-muted/50 p-3">
-				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground"
-					>END TIME</Label
-				>
+				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground">
+					END TIME
+				</Label>
 
 				<div class="flex justify-center gap-2">
 					<Popover.Root bind:open={endPopoverOpen}>
@@ -345,8 +377,10 @@
 									size="sm"
 									onclick={() => adjustTime('end', mins)}
 									disabled={loading}
-									class="rounded-md px-2 text-xs">{mins}m</Button
+									class="rounded-md px-2 text-xs"
 								>
+									{mins}m
+								</Button>
 							{/each}
 						</div>
 						<div class="grid grid-cols-3 gap-1">
@@ -356,8 +390,10 @@
 									size="sm"
 									onclick={() => adjustTime('end', mins)}
 									disabled={loading}
-									class="rounded-md px-2 text-xs">+{mins}m</Button
+									class="rounded-md px-2 text-xs"
 								>
+									+{mins}m
+								</Button>
 							{/each}
 						</div>
 					</div>
