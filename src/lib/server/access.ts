@@ -57,11 +57,21 @@ export async function requireOwnedCategories(
 	}
 
 	const uniqueCategoryIds = [...new Set(categoryIds)];
-	const existingCategories = await db
-		.select({ id: category.id })
-		.from(category)
-		.where(and(eq(category.userId, userId), inArray(category.id, uniqueCategoryIds)))
-		.all();
+	const chunks: number[][] = [];
+	for (let i = 0; i < uniqueCategoryIds.length; i += 90) {
+		chunks.push(uniqueCategoryIds.slice(i, i + 90));
+	}
+
+	const existingByChunk = await Promise.all(
+		chunks.map((chunk) =>
+			db
+				.select({ id: category.id })
+				.from(category)
+				.where(and(eq(category.userId, userId), inArray(category.id, chunk)))
+				.all()
+		)
+	);
+	const existingCategories = existingByChunk.flat();
 
 	if (existingCategories.length !== uniqueCategoryIds.length) {
 		error(404, 'One or more categories were not found');

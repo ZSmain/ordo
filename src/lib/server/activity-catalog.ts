@@ -22,6 +22,8 @@ export const UNCATEGORIZED_ACTIVITY_CATEGORY: ActivityCategoryDetails = {
 
 type DbReader = Pick<App.Locals['db'], 'select'>;
 
+const D1_IN_LIMIT = 90;
+
 export async function getCategoriesForActivityIds(
 	db: DbReader,
 	activityIds: number[]
@@ -30,22 +32,31 @@ export async function getCategoriesForActivityIds(
 		return new Map();
 	}
 
-	const rows = await db
-		.select({
-			activityId: activityCategory.activityId,
-			categoryId: category.id,
-			categoryName: category.name,
-			categoryColor: category.color,
-			categoryIcon: category.icon
-		})
-		.from(activityCategory)
-		.innerJoin(category, eq(activityCategory.categoryId, category.id))
-		.where(inArray(activityCategory.activityId, activityIds))
-		.all();
+	const chunks: number[][] = [];
+	for (let i = 0; i < activityIds.length; i += D1_IN_LIMIT) {
+		chunks.push(activityIds.slice(i, i + D1_IN_LIMIT));
+	}
+
+	const rowsByChunk = await Promise.all(
+		chunks.map((chunk) =>
+			db
+				.select({
+					activityId: activityCategory.activityId,
+					categoryId: category.id,
+					categoryName: category.name,
+					categoryColor: category.color,
+					categoryIcon: category.icon
+				})
+				.from(activityCategory)
+				.innerJoin(category, eq(activityCategory.categoryId, category.id))
+				.where(inArray(activityCategory.activityId, chunk))
+				.all()
+		)
+	);
 
 	const categoriesByActivityId = new Map<number, ActivityCategoryDetails[]>();
 
-	for (const row of rows) {
+	for (const row of rowsByChunk.flat()) {
 		const categories = categoriesByActivityId.get(row.activityId) ?? [];
 
 		if (!categories.some((item) => item.id === row.categoryId)) {

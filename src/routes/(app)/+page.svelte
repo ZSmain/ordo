@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { getCategoriesWithActivities } from '#lib/api/data.remote.js';
+	import {
+		getArchivedCategoriesWithActivities,
+		getCategoriesWithActivities
+	} from '#lib/api/data.remote.js';
 	import {
 		ActivityList,
 		CategorySelector,
@@ -39,6 +42,9 @@
 	const user = $derived(page.data?.user);
 
 	const categoriesQuery = $derived(user ? getCategoriesWithActivities() : null);
+	const archivedCategoriesQuery = $derived(
+		user && currentTab === 'archived' ? getArchivedCategoriesWithActivities() : null
+	);
 
 	const selectedActivities = $derived.by(() =>
 		projectSelectedActivities(categoriesQuery?.current, selectionStore.current)
@@ -101,7 +107,7 @@
 	);
 
 	const archivedSelectedActivities = $derived.by(() =>
-		selectedActivities.filter((item) => item.activity.archived)
+		projectSelectedActivities(archivedCategoriesQuery?.current, selectionStore.current)
 	);
 </script>
 
@@ -124,7 +130,7 @@
 		<Separator />
 	{/if}
 
-	{#if !categoriesQuery?.loading && (categoriesQuery?.current?.length ?? 0) === 0}
+	{#if !categoriesQuery?.loading && !categoriesQuery?.error && (categoriesQuery?.current?.length ?? 0) === 0}
 		<EmptyState type="no-categories" onCreateCategory={() => (showCreateCategory = true)} />
 	{:else}
 		<div class="mt-8 space-y-4">
@@ -192,6 +198,10 @@
 					/>
 				{:else if selectionStore.current.selectedCategoryIds.length === 0}
 					<EmptyState type="no-selection" />
+				{:else if archivedCategoriesQuery?.loading}
+					<div class="py-6 text-center">
+						<p class="text-sm text-muted-foreground">Loading archived activities...</p>
+					</div>
 				{:else if archivedSelectedActivities.length === 0}
 					<div class="py-6 text-center">
 						<p class="text-sm text-muted-foreground">
