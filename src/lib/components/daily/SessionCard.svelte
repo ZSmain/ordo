@@ -55,23 +55,19 @@
 						</div>
 
 						{#if session.categories.length > 0}
-							<div class="mb-1 flex flex-wrap gap-1">
+							<div class="mb-1 flex flex-wrap gap-x-3 gap-y-1">
 								{#each session.categories as category (category.id)}
-									<Badge
-										variant="outline"
-										class="h-auto px-1.5 py-0.5 text-xs"
-										style="border-color: {category.color}; color: {category.color};"
-									>
-										<span class="mr-1">{category.icon}</span>
-										{category.name}
-									</Badge>
+									<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+										<span
+											class="size-2.5 shrink-0 rounded-sm"
+											style="background-color: {category.color};"
+											aria-hidden="true"
+										></span>
+										<span>{category.name}</span>
+									</div>
 								{/each}
 							</div>
 						{/if}
-
-						<div class="mt-1 text-xs text-muted-foreground">
-							{formatTimeRange(session.startedAt, session.stoppedAt)}
-						</div>
 					</div>
 				</div>
 
@@ -79,6 +75,9 @@
 					<Badge variant="secondary" class="text-xs">
 						{formatDuration(session.duration)}
 					</Badge>
+					<div class="mt-1 text-xs text-muted-foreground">
+						{formatTimeRange(session.startedAt, session.stoppedAt)}
+					</div>
 				</div>
 			</div>
 

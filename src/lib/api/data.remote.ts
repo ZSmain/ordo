@@ -423,6 +423,10 @@ export const updateActivity = command(
 			Object.entries(updateData).filter(([, value]) => value !== undefined)
 		);
 
+		if (fieldsToUpdate.archived === true) {
+			fieldsToUpdate.favorite = false;
+		}
+
 		if (Object.keys(fieldsToUpdate).length === 0 && !categoryIds && !goalsProvided) {
 			throw new Error('No fields to update');
 		}
@@ -527,6 +531,7 @@ export const archiveActivity = command(
 			.update(activity)
 			.set({
 				archived,
+				...(archived ? { favorite: false } : {}),
 				updatedAt: new Date()
 			})
 			.where(and(eq(activity.id, id), eq(activity.userId, userId)))
