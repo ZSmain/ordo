@@ -7,7 +7,7 @@
 	import { trackerTabPersistedState } from '#lib/stores/tracker-view.js';
 	import type { TrackerActivity } from '#lib/tracker/activity-projection.js';
 	import { goto } from '$app/navigation';
-	import { Archive, ChartBar, Pause, PencilLine, Play, Star, Trash2 } from '@lucide/svelte';
+	import { Archive, ChartBar, PencilLine, Star, Trash2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import EditActivity from './EditActivity.svelte';
 
@@ -173,36 +173,16 @@
 			style="--category-color: {categoryColor}"
 			onclick={handleClick}
 			aria-pressed={isRunning}
-			aria-label={isRunning ? `Pause ${activity.name}` : `Start ${activity.name}`}
+			aria-label={activity.name}
 		>
-			<span class="flex w-full items-start justify-between gap-1">
-				<span
-					class="flex min-w-0 items-center gap-x-1 text-sm font-medium text-foreground"
-				>
-					<span class="truncate" title={activity.name}>{activity.name}</span>
-					{#if activity.favorite && showFavoriteStar}
-						<Star class="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
-					{/if}
-					{#if activity.archived}
-						<span class="shrink-0 text-xs font-normal text-muted-foreground">(Archived)</span>
-					{/if}
-				</span>
-
-				<span class="relative mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true">
-					<Play
-						class="absolute inset-0 m-auto size-4 transition-[opacity,scale] duration-150 ease-out {isRunning
-							? 'scale-25 opacity-0'
-							: 'scale-100 opacity-100'}"
-					/>
-					<Pause
-						class="absolute inset-0 m-auto size-4 text-primary transition-[opacity,scale] duration-150 ease-out {isRunning
-							? 'scale-100 opacity-100'
-							: 'scale-25 opacity-0'}"
-					/>
-				</span>
+			<span class="flex w-full min-w-0 items-center gap-x-1 text-sm font-medium text-foreground">
+				<span class="truncate" title={activity.name}>{activity.name}</span>
+				{#if activity.favorite && showFavoriteStar}
+					<Star class="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
+				{/if}
 			</span>
 
-			<span class="flex min-w-0 items-center gap-1.5">
+			<span class="flex w-full min-w-0 items-center gap-1.5">
 				<span
 					class="grid size-6 shrink-0 place-items-center rounded-md bg-[color-mix(in_oklab,var(--category-color)_12%,transparent)] text-sm leading-none"
 					aria-hidden="true"
