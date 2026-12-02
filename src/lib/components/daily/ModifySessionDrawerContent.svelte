@@ -1,15 +1,28 @@
 <script lang="ts">
-	import { updateSession } from '#lib/api/daily.remote.js';
+	import { getActivitiesForUser, updateSession } from '#lib/api/daily.remote.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
+	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { CalendarDate, getLocalTimeZone } from '@internationalized/date';
-	import { ChevronDown, Clock } from '@lucide/svelte';
+	import { ChevronDown, ChevronsUpDown, Clock } from '@lucide/svelte';
 	import { formatDuration } from '#lib/time/index.js';
 	import { toast } from 'svelte-sonner';
+
+	interface Activity {
+		id: number;
+		name: string;
+		icon: string;
+		categories: Array<{
+			id: number;
+			name: string;
+			color: string;
+			icon: string;
+		}>;
+	}
 
 	interface Props {
 		session: {
@@ -18,6 +31,7 @@
 			stoppedAt: Date | null;
 			notes: string | null;
 			activity: {
+				id: number;
 				name: string;
 				icon: string;
 			};
@@ -52,10 +66,23 @@
 	);
 	let endTime = $state(initialEndAt ? formatTimeForInput(initialEndAt) : '');
 	let notes = $state(initialSession.notes ?? '');
+	let selectedActivityId = $state(String(initialSession.activity.id));
 	let startPopoverOpen = $state(false);
 	let endPopoverOpen = $state(false);
+	let activityPopoverOpen = $state(false);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
+
+	const activitiesQuery = $derived(getActivitiesForUser());
+
+	let selectedActivity = $derived.by(() => {
+		if (!activitiesQuery?.current) return null;
+		return (activitiesQuery.current as Activity[]).find(
+			(activity) => activity.id === parseInt(selectedActivityId)
+		);
+	});
+
+	let currentActivity = $derived(selectedActivity ?? initialSession.activity);
 
 	function calendarDateToJSDate(calendarDate: CalendarDate, timeStr: string): Date {
 		const [hours, minutes] = timeStr.split(':').map(Number);
@@ -111,6 +138,7 @@
 
 			await updateSession({
 				sessionId: session.id,
+				activityId: parseInt(selectedActivityId),
 				startedAt: startDateTime.toISOString(),
 				stoppedAt: endDateTime.toISOString(),
 				notes: notes.trim() || undefined
@@ -162,11 +190,11 @@
 	<Drawer.Header>
 		<Drawer.Title class="text-center">
 			<div class="mb-2 flex items-center justify-center gap-2">
-				<span class="text-xl">{session.activity.icon}</span>
+				<span class="text-xl">{currentActivity.icon}</span>
 				<span class="font-semibold">Modify Session</span>
 			</div>
 			<div class="text-sm font-normal text-muted-foreground">
-				{session.activity.name}
+				{currentActivity.name}
 			</div>
 		</Drawer.Title>
 	</Drawer.Header>
@@ -194,10 +222,70 @@
 				</div>
 			{/if}
 
+			<div class="space-y-2">
+				<Label class="text-sm font-medium">Activity</Label>
+				<Popover.Root bind:open={activityPopoverOpen}>
+					<Popover.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="outline"
+								role="combobox"
+								aria-expanded={activityPopoverOpen}
+								class="w-full justify-between font-normal"
+								disabled={loading}
+							>
+								<span class="flex min-w-0 items-center gap-2">
+									<span class="shrink-0">{currentActivity.icon}</span>
+									<span class="truncate">{currentActivity.name}</span>
+								</span>
+								<ChevronsUpDown class="ml-2 size-4 shrink-0 opacity-50" />
+							</Button>
+						{/snippet}
+					</Popover.Trigger>
+					<Popover.Content class="w-[var(--bits-popover-anchor-width)] p-0" align="start">
+						<Command.Root value={selectedActivityId}>
+							<Command.Input placeholder="Search activities..." />
+							<Command.List>
+								{#if activitiesQuery?.loading}
+									<div class="py-6 text-center text-sm text-muted-foreground">
+										Loading activities...
+									</div>
+								{:else}
+									<Command.Empty>No activities found.</Command.Empty>
+									<Command.Group>
+										{#each activitiesQuery?.current ?? [] as activity (activity.id)}
+											<Command.Item
+												value={String(activity.id)}
+												keywords={[activity.name]}
+												onSelect={() => {
+													selectedActivityId = String(activity.id);
+													activityPopoverOpen = false;
+												}}
+											>
+												<span class="flex min-w-0 items-center gap-2">
+													<span class="shrink-0">{activity.icon}</span>
+													<span class="truncate">{activity.name}</span>
+													{#if activity.categories.length > 0}
+														<span class="truncate text-xs text-muted-foreground">
+															({activity.categories[0].name})
+														</span>
+													{/if}
+												</span>
+											</Command.Item>
+										{/each}
+									</Command.Group>
+								{/if}
+							</Command.List>
+						</Command.Root>
+					</Popover.Content>
+				</Popover.Root>
+			</div>
+
 			<div class="space-y-3 rounded-lg bg-muted/50 p-3">
-				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground"
-					>START TIME</Label
-				>
+				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground">
+					START TIME
+				</Label>
 
 				<div class="flex justify-center gap-2">
 					<Popover.Root bind:open={startPopoverOpen}>
@@ -233,8 +321,10 @@
 									size="sm"
 									onclick={() => adjustTime('start', mins)}
 									disabled={loading}
-									class="rounded-md px-2 text-xs">{mins}m</Button
+									class="rounded-md px-2 text-xs"
 								>
+									{mins}m
+								</Button>
 							{/each}
 						</div>
 						<div class="grid grid-cols-3 gap-1">
@@ -244,8 +334,10 @@
 									size="sm"
 									onclick={() => adjustTime('start', mins)}
 									disabled={loading}
-									class="rounded-md px-2 text-xs">+{mins}m</Button
+									class="rounded-md px-2 text-xs"
 								>
+									+{mins}m
+								</Button>
 							{/each}
 						</div>
 					</div>
@@ -253,9 +345,9 @@
 			</div>
 
 			<div class="space-y-3 rounded-lg bg-muted/50 p-3">
-				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground"
-					>END TIME</Label
-				>
+				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground">
+					END TIME
+				</Label>
 
 				<div class="flex justify-center gap-2">
 					<Popover.Root bind:open={endPopoverOpen}>
@@ -291,8 +383,10 @@
 									size="sm"
 									onclick={() => adjustTime('end', mins)}
 									disabled={loading}
-									class="rounded-md px-2 text-xs">{mins}m</Button
+									class="rounded-md px-2 text-xs"
 								>
+									{mins}m
+								</Button>
 							{/each}
 						</div>
 						<div class="grid grid-cols-3 gap-1">
@@ -302,8 +396,10 @@
 									size="sm"
 									onclick={() => adjustTime('end', mins)}
 									disabled={loading}
-									class="rounded-md px-2 text-xs">+{mins}m</Button
+									class="rounded-md px-2 text-xs"
 								>
+									+{mins}m
+								</Button>
 							{/each}
 						</div>
 					</div>

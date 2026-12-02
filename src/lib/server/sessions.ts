@@ -63,16 +63,29 @@ export async function createManualSession(
 export async function rescheduleSession(
 	db: Db,
 	userId: string,
-	input: { sessionId: number; start: Date; end: Date; notes?: string | null; now?: Date }
+	input: {
+		sessionId: number;
+		activityId?: number;
+		start: Date;
+		end: Date;
+		notes?: string | null;
+		now?: Date;
+	}
 ) {
 	const now = input.now ?? new Date();
 	assertValidRange(input.start, input.end, now);
 
-	await requireOwnedSession(db, userId, input.sessionId);
+	const existingSession = await requireOwnedSession(db, userId, input.sessionId);
+
+	if (input.activityId !== undefined && input.activityId !== existingSession.activityId) {
+		const ownedActivity = await requireOwnedActivity(db, userId, input.activityId);
+		assertTrackableActivity(ownedActivity);
+	}
 
 	return await db
 		.update(timeSession)
 		.set({
+			...(input.activityId !== undefined ? { activityId: input.activityId } : {}),
 			startedAt: input.start,
 			stoppedAt: input.end,
 			duration: calcDurationSeconds(input.start, input.end),

@@ -139,6 +139,7 @@ export const getSessionsForDate = query(
 export const updateSession = command(
 	v.object({
 		sessionId: v.pipe(v.number(), v.minValue(1, 'Session ID must be valid')),
+		activityId: v.optional(v.pipe(v.number(), v.minValue(1, 'Activity ID must be valid'))),
 		startedAt: v.pipe(v.string(), v.isoTimestamp('Start time must be a valid ISO timestamp')),
 		stoppedAt: v.pipe(v.string(), v.isoTimestamp('End time must be a valid ISO timestamp')),
 		notes: v.optional(
@@ -148,7 +149,7 @@ export const updateSession = command(
 			)
 		)
 	}),
-	async ({ sessionId, startedAt, stoppedAt, notes }) => {
+	async ({ sessionId, activityId, startedAt, stoppedAt, notes }) => {
 		const { db, user } = getRemoteContext();
 		const userId = user.id;
 
@@ -157,6 +158,7 @@ export const updateSession = command(
 
 		await persistRescheduledSession(db, userId, {
 			sessionId,
+			activityId,
 			start: startDate,
 			end: endDate,
 			notes: notes || null
