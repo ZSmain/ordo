@@ -140,9 +140,15 @@ export const updateSession = command(
 	v.object({
 		sessionId: v.pipe(v.number(), v.minValue(1, 'Session ID must be valid')),
 		startedAt: v.pipe(v.string(), v.isoTimestamp('Start time must be a valid ISO timestamp')),
-		stoppedAt: v.pipe(v.string(), v.isoTimestamp('End time must be a valid ISO timestamp'))
+		stoppedAt: v.pipe(v.string(), v.isoTimestamp('End time must be a valid ISO timestamp')),
+		notes: v.optional(
+			v.pipe(
+				v.string('Notes must be a string'),
+				v.maxLength(500, 'Notes must be 500 characters or less')
+			)
+		)
 	}),
-	async ({ sessionId, startedAt, stoppedAt }) => {
+	async ({ sessionId, startedAt, stoppedAt, notes }) => {
 		const { db, user } = getRemoteContext();
 		const userId = user.id;
 
@@ -152,7 +158,8 @@ export const updateSession = command(
 		await persistRescheduledSession(db, userId, {
 			sessionId,
 			start: startDate,
-			end: endDate
+			end: endDate,
+			notes: notes || null
 		});
 
 		const startDateStr = startDate.toISOString().split('T')[0];

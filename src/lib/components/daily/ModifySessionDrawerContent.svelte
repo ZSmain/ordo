@@ -16,6 +16,7 @@
 			id: number;
 			startedAt: Date;
 			stoppedAt: Date | null;
+			notes: string | null;
 			activity: {
 				name: string;
 				icon: string;
@@ -50,6 +51,7 @@
 		initialEndAt ? jsDateToCalendarDate(initialEndAt) : undefined
 	);
 	let endTime = $state(initialEndAt ? formatTimeForInput(initialEndAt) : '');
+	let notes = $state(initialSession.notes ?? '');
 	let startPopoverOpen = $state(false);
 	let endPopoverOpen = $state(false);
 	let loading = $state(false);
@@ -110,7 +112,8 @@
 			await updateSession({
 				sessionId: session.id,
 				startedAt: startDateTime.toISOString(),
-				stoppedAt: endDateTime.toISOString()
+				stoppedAt: endDateTime.toISOString(),
+				notes: notes.trim() || undefined
 			});
 
 			toast.success('Session updated');
@@ -305,6 +308,15 @@
 						</div>
 					</div>
 				</div>
+			</div>
+
+			<div class="space-y-2">
+				<Label class="text-sm font-medium">Notes (optional)</Label>
+				<Input
+					bind:value={notes}
+					placeholder="Add any notes about this session..."
+					disabled={loading}
+				/>
 			</div>
 		</div>
 	</div>

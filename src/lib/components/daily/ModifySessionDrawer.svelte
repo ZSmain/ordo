@@ -8,6 +8,7 @@
 			id: number;
 			startedAt: Date;
 			stoppedAt: Date | null;
+			notes: string | null;
 			activity: {
 				name: string;
 				icon: string;
