@@ -52,7 +52,7 @@ A simple time tracking application inspired by "Simple Time Tracker" mobile appl
    PASSWORD_HASH_SALT_LENGTH=16
    ```
 
-   When deploying to Cloudflare Pages + D1, keep the iteration count between
+   When deploying to Cloudflare Workers + D1, keep the iteration count between
    40,000 and 80,000 to stay under the worker CPU budget while maintaining
    strong hashing. Increase gradually if you observe low CPU usage.
 
@@ -83,7 +83,7 @@ A simple time tracking application inspired by "Simple Time Tracker" mobile appl
 
 - Local development with `pnpm dev` reads `DATABASE_URL` and therefore uses the
   `local.db` file in the project root.
-- When you run `pnpm run preview` (or `wrangler pages dev`), Wrangler spins up a
+- When you run `pnpm run preview` (or `wrangler dev`), Wrangler spins up a
   Miniflare D1 database under
   `.wrangler/state/v3/d1/miniflare-D1DatabaseObject/*.sqlite`. Apply migrations
   to that instance with:
