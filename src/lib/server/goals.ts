@@ -71,23 +71,37 @@ function toDisplayGoals(entries: GoalHistoryEntry[], now: Date): DisplayGoals {
 	return { current, pending, effectiveDate: tomorrow };
 }
 
+const D1_IN_LIMIT = 90;
+
 async function fetchGoalRows(
 	executor: DbExecutor,
 	activityIds: number[]
 ): Promise<GoalHistoryRow[]> {
 	if (activityIds.length === 0) return [];
-	return await executor
-		.select({
-			id: goalHistory.id,
-			activityId: goalHistory.activityId,
-			dailyGoal: goalHistory.dailyGoal,
-			weeklyGoal: goalHistory.weeklyGoal,
-			monthlyGoal: goalHistory.monthlyGoal,
-			startDate: goalHistory.startDate
-		})
-		.from(goalHistory)
-		.where(inArray(goalHistory.activityId, activityIds))
-		.all();
+
+	const chunks: number[][] = [];
+	for (let i = 0; i < activityIds.length; i += D1_IN_LIMIT) {
+		chunks.push(activityIds.slice(i, i + D1_IN_LIMIT));
+	}
+
+	const rowsByChunk = await Promise.all(
+		chunks.map((chunk) =>
+			executor
+				.select({
+					id: goalHistory.id,
+					activityId: goalHistory.activityId,
+					dailyGoal: goalHistory.dailyGoal,
+					weeklyGoal: goalHistory.weeklyGoal,
+					monthlyGoal: goalHistory.monthlyGoal,
+					startDate: goalHistory.startDate
+				})
+				.from(goalHistory)
+				.where(inArray(goalHistory.activityId, chunk))
+				.all()
+		)
+	);
+
+	return rowsByChunk.flat();
 }
 
 /**
