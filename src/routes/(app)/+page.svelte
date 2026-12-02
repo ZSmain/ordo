@@ -124,8 +124,13 @@
 		<Separator />
 	{/if}
 
-	{#if !categoriesQuery?.loading && (categoriesQuery?.current?.length ?? 0) === 0}
+	{#if !categoriesQuery?.loading && !categoriesQuery?.error && (categoriesQuery?.current?.length ?? 0) === 0}
 		<EmptyState type="no-categories" onCreateCategory={() => (showCreateCategory = true)} />
+	{:else if categoriesQuery?.error}
+		<div class="mt-8 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-center">
+			<p class="text-sm font-medium text-foreground">Failed to load activities</p>
+			<p class="mt-1 text-xs text-muted-foreground">Please try refreshing the page.</p>
+		</div>
 	{:else}
 		<div class="mt-8 space-y-4">
 			<div class="px-1">

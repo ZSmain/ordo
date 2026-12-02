@@ -78,68 +78,74 @@ async function getCategoryDtosByIds(
 }
 
 export const getCategoriesWithActivities = query(async () => {
-	const { db, user } = getRemoteContext();
-	const userId = user.id;
+	try {
+		const { db, user } = getRemoteContext();
+		const userId = user.id;
 
-	const categoryRows = await db
-		.select({
-			id: category.id,
-			name: category.name,
-			color: category.color,
-			icon: category.icon
-		})
-		.from(category)
-		.where(eq(category.userId, userId))
-		.all();
+		const categoryRows = await db
+			.select({
+				id: category.id,
+				name: category.name,
+				color: category.color,
+				icon: category.icon
+			})
+			.from(category)
+			.where(eq(category.userId, userId))
+			.all();
 
-	const sortedCategories = [...categoryRows].sort((a, b) => a.name.localeCompare(b.name));
+		const sortedCategories = [...categoryRows].sort((a, b) => a.name.localeCompare(b.name));
 
-	if (sortedCategories.length === 0) {
-		return [] as CategoryWithActivitiesDto[];
+		if (sortedCategories.length === 0) {
+			return [] as CategoryWithActivitiesDto[];
+		}
+
+		const activityRows = await db
+			.select({
+				id: activity.id,
+				name: activity.name,
+				icon: activity.icon,
+				favorite: activity.favorite,
+				archived: activity.archived
+			})
+			.from(activity)
+			.where(eq(activity.userId, userId))
+			.all();
+
+		if (activityRows.length === 0) {
+			return sortedCategories.map((cat) => ({
+				...cat,
+				activities: [] as ActivityDto[]
+			})) satisfies CategoryWithActivitiesDto[];
+		}
+
+		const sortedUserActivities = [...activityRows].sort(
+			(a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name)
+		);
+
+		const activityIds = sortedUserActivities.map((item) => item.id);
+		const [categoriesByActivityId, displayGoalsByActivityId] = await Promise.all([
+			getCategoriesForActivityIds(db, activityIds),
+			getDisplayGoals(db, activityIds)
+		]);
+
+		const activities: ActivityDto[] = sortedUserActivities.map((item) =>
+			toActivityDto(
+				item,
+				displayGoalsByActivityId.get(item.id) ?? {
+					current: null,
+					pending: null,
+					effectiveDate: null
+				},
+				categoriesByActivityId.get(item.id) ?? []
+			)
+		);
+
+		return groupActivitiesByCategory(sortedCategories, activities);
+	} catch (e) {
+		console.error('getCategoriesWithActivities failed', e);
+		const message = e instanceof Error ? e.message : String(e);
+		error(500, `getCategoriesWithActivities: ${message}`);
 	}
-
-	const activityRows = await db
-		.select({
-			id: activity.id,
-			name: activity.name,
-			icon: activity.icon,
-			favorite: activity.favorite,
-			archived: activity.archived
-		})
-		.from(activity)
-		.where(eq(activity.userId, userId))
-		.all();
-
-	if (activityRows.length === 0) {
-		return sortedCategories.map((cat) => ({
-			...cat,
-			activities: [] as ActivityDto[]
-		})) satisfies CategoryWithActivitiesDto[];
-	}
-
-	const sortedUserActivities = [...activityRows].sort(
-		(a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name)
-	);
-
-	const activityIds = sortedUserActivities.map((item) => item.id);
-	const [categoriesByActivityId, displayGoalsByActivityId] = await Promise.all([
-		getCategoriesForActivityIds(db, activityIds),
-		getDisplayGoals(db, activityIds)
-	]);
-
-	const activities: ActivityDto[] = sortedUserActivities.map((item) =>
-		toActivityDto(
-			item,
-			displayGoalsByActivityId.get(item.id) ?? {
-				current: null,
-				pending: null,
-				effectiveDate: null
-			},
-			categoriesByActivityId.get(item.id) ?? []
-		)
-	);
-
-	return groupActivitiesByCategory(sortedCategories, activities);
 });
 
 export const getActiveSession = query(async () => {
