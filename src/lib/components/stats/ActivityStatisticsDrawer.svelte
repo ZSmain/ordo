@@ -719,53 +719,63 @@
 								{/if}
 
 								{#if chartData.length > 0}
+									{@const minWidth = Math.max(320, chartData.length * 28)}
 									<div class="rounded-lg border bg-card p-4">
 										<h3 class="mb-3 text-sm font-medium text-muted-foreground">
 											Time Distribution
 										</h3>
-										<Chart.Container config={chartConfig} class="h-45 w-full">
-											<BarChart
-												data={chartData}
-												xScale={scaleBand().padding(0.3)}
-												x="label"
-												axis="x"
-												series={[
-													{ key: 'duration', label: 'Time', color: chartConfig.duration.color }
-												]}
-												props={{
-													bars: {
-														stroke: 'none',
-														rounded: 'all',
-														radius: 4,
-														initialHeight: 0,
-														motion: {
-															x: { type: 'tween', duration: 400, easing: cubicInOut },
-															width: { type: 'tween', duration: 400, easing: cubicInOut },
-															height: { type: 'tween', duration: 400, easing: cubicInOut },
-															y: { type: 'tween', duration: 400, easing: cubicInOut }
-														}
-													},
-													highlight: { area: { fill: 'none' } },
-													xAxis: { format: (d: string) => d },
-													yAxis: { format: (value: number) => formatDuration(value) }
-												}}
+										<ScrollArea orientation="horizontal" class="w-full min-w-0 pb-4">
+											<Chart.Container
+												config={chartConfig}
+												class="h-45 w-full"
+												style={`min-width: ${minWidth}px;`}
 											>
-												{#snippet tooltip()}
-													<Chart.Tooltip>
-														{#snippet formatter({ value, name })}
-															<div
-																class="flex w-full items-center justify-between gap-2 leading-none"
-															>
-																<span class="text-muted-foreground">{name}</span>
-																<span class="font-mono font-medium text-foreground tabular-nums">
-																	{formatDuration(Number(value))}
-																</span>
-															</div>
-														{/snippet}
-													</Chart.Tooltip>
-												{/snippet}
-											</BarChart>
-										</Chart.Container>
+												<BarChart
+													data={chartData}
+													xScale={scaleBand().padding(0.3)}
+													x="label"
+													axis="x"
+													series={[
+														{ key: 'duration', label: 'Time', color: chartConfig.duration.color }
+													]}
+													props={{
+														bars: {
+															stroke: 'none',
+															rounded: 'all',
+															radius: 4,
+															initialHeight: 0,
+															motion: {
+																x: { type: 'tween', duration: 400, easing: cubicInOut },
+																width: { type: 'tween', duration: 400, easing: cubicInOut },
+																height: { type: 'tween', duration: 400, easing: cubicInOut },
+																y: { type: 'tween', duration: 400, easing: cubicInOut }
+															}
+														},
+														highlight: { area: { fill: 'none' } },
+														xAxis: {
+															format: (d: string) => d,
+															tickOcclusion: { padding: 4, priority: 'start-end' }
+														},
+														yAxis: { format: (value: number) => formatDuration(value) }
+													}}
+												>
+													{#snippet tooltip()}
+														<Chart.Tooltip>
+															{#snippet formatter({ value, name })}
+																<div
+																	class="flex w-full items-center justify-between gap-2 leading-none"
+																>
+																	<span class="text-muted-foreground">{name}</span>
+																	<span class="font-mono font-medium text-foreground tabular-nums">
+																		{formatDuration(Number(value))}
+																	</span>
+																</div>
+															{/snippet}
+														</Chart.Tooltip>
+													{/snippet}
+												</BarChart>
+											</Chart.Container>
+										</ScrollArea>
 									</div>
 								{/if}
 
