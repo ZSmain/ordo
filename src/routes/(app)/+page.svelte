@@ -175,7 +175,6 @@
 			{/if}
 
 			<div class="content-panel">
-				<Separator class="my-4" />
 				{#if currentTab === 'activities'}
 					{#if selectionStore.current.selectedCategoryIds.length === 0}
 						<EmptyState type="no-selection" />
