@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { exportSessionsCsv, importSessionsCsv } from '#lib/api/csv.remote.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import ModeToggle from '#lib/components/ui/ModeToggle.svelte';
 	import { Separator } from '#lib/components/ui/separator/index.js';
-	import { LogOut, Trash2, TriangleAlert, User } from '@lucide/svelte';
+	import { Download, LogOut, Trash, TriangleAlert, Upload, User } from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	type SettingsFormData = {
@@ -15,9 +17,73 @@
 	let { data, form }: { data: PageData; form: SettingsFormData | null } = $props();
 
 	let isDeleteDialogOpen = $state(false);
+	let isExporting = $state(false);
+	let isImporting = $state(false);
+	let importInput: HTMLInputElement | null = null;
+
+	function setImportInput(node: HTMLInputElement) {
+		importInput = node;
+		return () => {
+			importInput = null;
+		};
+	}
 
 	function closeDeleteDialog() {
 		isDeleteDialogOpen = false;
+	}
+
+	function downloadCsv(filename: string, csv: string) {
+		const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = filename;
+		document.body.appendChild(link);
+		link.click();
+		document.body.removeChild(link);
+		URL.revokeObjectURL(url);
+	}
+
+	async function handleExport() {
+		if (isExporting) return;
+		isExporting = true;
+		try {
+			const result = await exportSessionsCsv();
+			downloadCsv(result.filename, result.csv);
+			toast.success('Export ready');
+		} catch (error) {
+			console.error('Failed to export CSV:', error);
+			toast.error('Failed to export CSV. Please try again.');
+		} finally {
+			isExporting = false;
+		}
+	}
+
+	function openImportPicker() {
+		importInput?.click();
+	}
+
+	async function handleImport(event: Event) {
+		const target = event.currentTarget as HTMLInputElement;
+		const file = target.files?.[0];
+		target.value = '';
+		if (!file || isImporting) return;
+
+		isImporting = true;
+		try {
+			const csv = await file.text();
+			const result = await importSessionsCsv({ csv });
+			toast.success(
+				`Imported ${result.imported} session${result.imported === 1 ? '' : 's'}${result.skipped ? `, skipped ${result.skipped}` : ''}`
+			);
+		} catch (error) {
+			console.error('Failed to import CSV:', error);
+			toast.error(
+				error instanceof Error ? error.message : 'Failed to import CSV. Please try again.'
+			);
+		} finally {
+			isImporting = false;
+		}
 	}
 </script>
 
@@ -67,6 +133,52 @@
 		<Separator />
 
 		<div class="space-y-3">
+			<h3 class="text-lg font-medium text-foreground">Data</h3>
+			<div class="rounded-lg border border-border">
+				<div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+					<div class="space-y-0.5">
+						<p class="text-sm font-medium text-foreground">Export sessions</p>
+						<p class="text-xs text-muted-foreground">Download your sessions as a CSV file.</p>
+					</div>
+					<Button
+						variant="outline"
+						onclick={handleExport}
+						disabled={isExporting || isImporting}
+						class="sm:w-auto"
+					>
+						<Download />
+						{isExporting ? 'Exporting…' : 'Export'}
+					</Button>
+				</div>
+				<Separator />
+				<div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+					<div class="space-y-0.5">
+						<p class="text-sm font-medium text-foreground">Import sessions</p>
+						<p class="text-xs text-muted-foreground">Add sessions from a CSV file.</p>
+					</div>
+					<Button
+						variant="outline"
+						onclick={openImportPicker}
+						disabled={isExporting || isImporting}
+						class="sm:w-auto"
+					>
+						<Upload />
+						{isImporting ? 'Importing…' : 'Import'}
+					</Button>
+					<input
+						{@attach setImportInput}
+						type="file"
+						accept=".csv,text/csv"
+						class="hidden"
+						onchange={handleImport}
+					/>
+				</div>
+			</div>
+		</div>
+
+		<Separator />
+
+		<div class="space-y-3">
 			<form method="POST" action="?/signOut" use:enhance>
 				<Button
 					variant="outline"
@@ -88,7 +200,7 @@
 				<Dialog.Trigger>
 					{#snippet child({ props })}
 						<Button {...props} variant="destructive" class="w-full">
-							<Trash2 />
+							<Trash />
 							Delete Account
 						</Button>
 					{/snippet}
@@ -129,7 +241,7 @@
 						<Dialog.Footer class="gap-2">
 							<Button variant="outline" type="button" onclick={closeDeleteDialog}>Cancel</Button>
 							<Button variant="destructive" type="submit">
-								<Trash2 />
+								<Trash />
 								Delete Account
 							</Button>
 						</Dialog.Footer>
