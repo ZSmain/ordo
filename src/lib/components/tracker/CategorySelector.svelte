@@ -124,9 +124,9 @@
 									<div class="flex flex-wrap items-center justify-end gap-2">
 										{#if selectedCategoryIds.length > 1}
 											<div class="flex items-center gap-2">
-												<Label for="filter-mode" class="text-xs text-muted-foreground"
-													>Match all</Label
-												>
+												<Label for="filter-mode" class="text-xs text-muted-foreground">
+													Match all
+												</Label>
 												<Switch
 													id="filter-mode"
 													checked={filterMode === 'AND'}
@@ -165,11 +165,11 @@
 													<ContextMenu.Trigger>
 														<ToggleGroupItem
 															value={String(category.id)}
-															class="h-auto rounded-md border-0 bg-secondary px-3 py-1.5 text-sm font-normal shadow-none transition-colors duration-150 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+															class="h-auto max-w-full rounded-md border-0 bg-secondary px-3 py-1.5 text-sm font-normal whitespace-normal shadow-none transition-colors duration-150 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
 														>
-															<div class="flex items-center gap-1.5">
-																<span class="text-sm">{category.icon}</span>
-																<span class="text-nowrap">{category.name}</span>
+															<div class="flex min-w-0 items-center gap-1.5">
+																<span class="shrink-0 text-sm">{category.icon}</span>
+																<span class="max-w-full min-w-0 break-words">{category.name}</span>
 															</div>
 														</ToggleGroupItem>
 													</ContextMenu.Trigger>

@@ -46,7 +46,15 @@
 
 <svelte:window onpointerdown={handleOutsideClick} />
 
-<div bind:this={container} class="pointer-events-none absolute right-6 bottom-6 z-50">
+<div
+	class="pointer-events-none absolute end-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50"
+	{@attach (node) => {
+		container = node as HTMLDivElement;
+		return () => {
+			container = null;
+		};
+	}}
+>
 	<div class="pointer-events-auto flex flex-col items-end gap-3">
 		{#if isExpanded}
 			<div class="flex animate-in flex-col gap-2 duration-200 slide-in-from-bottom-2">

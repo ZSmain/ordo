@@ -143,7 +143,7 @@
 						</div>
 					{:else}
 						<ScrollArea class="h-[40vh]">
-							<div class="space-y-4 pr-4">
+							<div class="space-y-4 pe-4">
 								{#each groupedSessions as [date, dateSessions] (date)}
 									<div>
 										<h4 class="mb-2 text-sm font-medium text-muted-foreground">{date}</h4>

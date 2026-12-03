@@ -18,7 +18,7 @@
 
 	<!-- Navigation Rail (Mid screens) -->
 	<nav
-		class="hidden h-full w-18 shrink-0 flex-col items-center justify-between border-r border-border bg-card py-6 md:flex lg:hidden"
+		class="hidden h-full w-18 shrink-0 flex-col items-center justify-between border-e border-border bg-card py-6 md:flex lg:hidden"
 	>
 		<div class="flex flex-col items-center gap-6">
 			<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -93,7 +93,7 @@
 
 	<!-- Sidebar Navigation (Desktop) -->
 	<nav
-		class="hidden h-full w-64 shrink-0 flex-col justify-between border-r border-border bg-card p-6 lg:flex"
+		class="hidden h-full w-64 shrink-0 flex-col justify-between border-e border-border bg-card p-6 lg:flex"
 	>
 		<div class="flex flex-col gap-8">
 			<div class="flex items-center gap-2.5 px-2">
@@ -172,7 +172,9 @@
 
 	<!-- Bottom Navigation - Fixed (Mobile only) -->
 	<nav class="shrink-0 border-t border-border bg-card md:hidden">
-		<div class="flex items-center justify-around py-3">
+		<div
+			class="flex items-center justify-around px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+		>
 			<a
 				href={resolve('/(app)')}
 				class={[

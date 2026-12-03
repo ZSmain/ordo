@@ -7,6 +7,7 @@
 	import { trackerTabPersistedState } from '#lib/stores/tracker-view.js';
 	import type { TrackerActivity } from '#lib/tracker/activity-projection.js';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { Archive, ChartBar, PencilLine, Star, Trash2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import EditActivity from './EditActivity.svelte';
@@ -123,7 +124,7 @@
 						label: 'View Archived',
 						onClick: () => {
 							trackerTabPersistedState.current = 'archived';
-							goto('/');
+							goto(resolve('/(app)'));
 						}
 					}
 				});
@@ -165,7 +166,7 @@
 	<ContextMenu.Trigger>
 		<button
 			type="button"
-			class="relative flex w-full flex-col items-start gap-2 overflow-hidden rounded-xl border p-3 text-left transition-colors duration-200 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none {activity.archived
+			class="relative flex w-full flex-col items-start gap-2 overflow-hidden rounded-xl border p-3 text-start transition-colors duration-200 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none {activity.archived
 				? 'opacity-60'
 				: ''} {isRunning
 				? 'border-[color-mix(in_oklab,var(--primary)_55%,var(--border))] bg-[color-mix(in_oklab,var(--primary)_7%,var(--card))] ring-1 ring-[color-mix(in_oklab,var(--primary)_30%,transparent)]'

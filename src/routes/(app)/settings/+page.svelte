@@ -92,7 +92,7 @@
 </svelte:head>
 
 <div class="p-4">
-	<div class="mx-auto max-w-2xl space-y-6">
+	<div class="space-y-6">
 		<div>
 			<h1 class="text-2xl font-bold text-foreground">Settings</h1>
 			<p class="text-sm text-muted-foreground">Manage your account and preferences</p>
@@ -214,8 +214,8 @@
 								<TriangleAlert class="h-5 w-5 text-destructive" />
 							</div>
 							<div>
-								<Dialog.Title class="text-left">Delete Account</Dialog.Title>
-								<Dialog.Description class="text-left">
+								<Dialog.Title class="text-start">Delete Account</Dialog.Title>
+								<Dialog.Description class="text-start">
 									This action cannot be undone.
 								</Dialog.Description>
 							</div>

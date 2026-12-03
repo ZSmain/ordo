@@ -72,7 +72,7 @@
 							</p>
 						</div>
 					</div>
-					<div class="text-right">
+					<div class="text-end">
 						<p class="font-medium">{formatDuration(category.totalDuration)}</p>
 						<p class="text-sm text-muted-foreground">
 							{getPercentage(category.categoryId)}%

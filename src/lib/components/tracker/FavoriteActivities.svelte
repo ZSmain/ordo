@@ -14,7 +14,7 @@
 	const allFavorites = $derived(activities.filter((item) => !item.activity.archived));
 </script>
 
-<div class="mt-3 space-y-3">
+<div class="space-y-3">
 	{#if allFavorites.length === 0}
 		<div class="py-6 text-center">
 			<p class="text-sm text-muted-foreground">No favorite activities yet</p>
@@ -23,7 +23,7 @@
 			</p>
 		</div>
 	{:else}
-		<div class="grid grid-cols-2 gap-3">
+		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			{#each allFavorites as item (item.activity.id)}
 				<ActivityCard
 					activity={item.activity}

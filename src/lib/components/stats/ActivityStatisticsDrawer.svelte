@@ -379,24 +379,20 @@
 		const hasGoalHits = Object.keys(calendarGoalHits).length > 0;
 		if (calendarChartData.length === 0 && !hasGoalHits) return null;
 
-		let firstActiveDate: Date | null = null;
-		const consider = (date: Date) => {
-			if (!firstActiveDate || date.getTime() < firstActiveDate.getTime()) {
-				firstActiveDate = date;
-			}
-		};
-
+		const candidateDates: Date[] = [];
 		for (const entry of calendarChartData) {
-			if (entry.duration > 0) consider(entry.date);
+			if (entry.duration > 0) candidateDates.push(entry.date);
 		}
 
-		if (!firstActiveDate && hasGoalHits) {
+		if (candidateDates.length === 0 && hasGoalHits) {
 			for (const key of Object.keys(calendarGoalHits)) {
 				const date = new Date(`${key}T00:00:00.000Z`);
-				if (!Number.isNaN(date.getTime())) consider(date);
+				if (!Number.isNaN(date.getTime())) candidateDates.push(date);
 			}
 		}
 
+		candidateDates.sort((a, b) => a.getTime() - b.getTime());
+		const firstActiveDate = candidateDates[0];
 		if (!firstActiveDate) return calendarYearStart;
 
 		return new Date(Date.UTC(firstActiveDate.getUTCFullYear(), firstActiveDate.getUTCMonth(), 1));
@@ -571,9 +567,9 @@
 													This Year
 												</p>
 												<div class="mt-1 flex items-baseline gap-2">
-													<span class="text-4xl leading-none font-semibold"
-														>{calendarRecordCount}</span
-													>
+													<span class="text-4xl leading-none font-semibold">
+														{calendarRecordCount}
+													</span>
 													<span class="text-sm text-muted-foreground">records</span>
 												</div>
 												<p class="mt-1 text-xs text-muted-foreground">
@@ -600,7 +596,7 @@
 													<div class="flex min-w-max items-start gap-3">
 														{#each calendarMonthSections as month (month.key)}
 															<div class="space-y-2">
-																<p class="pl-0.5 text-[11px] font-medium text-muted-foreground/80">
+																<p class="ps-0.5 text-[11px] font-medium text-muted-foreground/80">
 																	{month.label}
 																</p>
 																<div
@@ -616,7 +612,7 @@
 																		>
 																			{#if cell.goalHit !== null}
 																				<span
-																					class="pointer-events-none absolute -top-0.5 -right-0.5 block h-1.5 w-1.5 rounded-full ring-1 ring-background {cell.goalHit
+																					class="pointer-events-none absolute -end-0.5 -top-0.5 block h-1.5 w-1.5 rounded-full ring-1 ring-background {cell.goalHit
 																						? 'bg-emerald-500'
 																						: 'bg-rose-500'}"
 																					aria-hidden="true"

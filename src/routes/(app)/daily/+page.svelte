@@ -109,7 +109,7 @@
 
 	<div
 		class={[
-			'relative mx-auto grid h-full w-full max-w-2xl',
+			'relative grid h-full w-full',
 			sessions.length > 0 ? 'grid-rows-[auto_1fr_auto]' : 'grid-rows-[1fr_auto]'
 		]}
 	>
@@ -148,7 +148,7 @@
 			</ScrollArea>
 		</div>
 
-		<div class="border-t p-1.5">
+		<div class="border-t px-4 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
 			<div class="flex items-center justify-between">
 				<Button variant="outline" size="icon" onclick={goToPreviousDay}>
 					<ChevronLeft class="size-4" />
@@ -182,7 +182,9 @@
 			</div>
 		</div>
 
-		<div class="pointer-events-none absolute right-6 bottom-16 z-50">
+		<div
+			class="pointer-events-none absolute end-6 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50"
+		>
 			<div class="pointer-events-auto">
 				<Button
 					size="lg"

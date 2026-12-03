@@ -66,7 +66,7 @@
 
 <ContextMenu.Root>
 	<ContextMenu.Trigger
-		class="flex w-full items-center gap-3 rounded-lg border border-border bg-card p-3 text-left transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+		class="flex w-full items-center gap-3 rounded-lg border border-border bg-card p-3 text-start transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
 	>
 		<div class="grid size-8 shrink-0 place-items-center rounded-md bg-muted text-base leading-none">
 			{activity.icon}

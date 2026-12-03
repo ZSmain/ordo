@@ -237,7 +237,7 @@
 								<span class="shrink-0">{currentActivity.icon}</span>
 								<span class="truncate">{currentActivity.name}</span>
 							</span>
-							<ChevronsUpDown class="ml-2 size-4 shrink-0 opacity-50" />
+							<ChevronsUpDown class="ms-2 size-4 shrink-0 opacity-50" />
 						</Button>
 					{/snippet}
 				</Popover.Trigger>

@@ -73,8 +73,8 @@
 		<div class="flex flex-col">
 			<div class="border-b p-3">
 				<div class="relative">
-					<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-					<Input bind:value={searchQuery} placeholder="Search emojis..." class="pl-9" autofocus />
+					<Search class="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+					<Input bind:value={searchQuery} placeholder="Search emojis..." class="ps-9" autofocus />
 				</div>
 			</div>
 

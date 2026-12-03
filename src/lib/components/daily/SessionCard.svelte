@@ -38,7 +38,7 @@
 <ContextMenu.Root>
 	<ContextMenu.Trigger>
 		<div
-			class="mb-1.5 rounded-lg border p-1 transition-opacity hover:opacity-90"
+			class="rounded-lg border p-1 transition-opacity hover:opacity-90"
 			style="background-color: {session.categories[0]
 				? session.categories[0].color + '10'
 				: 'var(--muted)'}"
@@ -71,7 +71,7 @@
 					</div>
 				</div>
 
-				<div class="shrink-0 text-right">
+				<div class="shrink-0 text-end">
 					<Badge variant="secondary" class="text-xs">
 						{formatDuration(session.duration)}
 					</Badge>

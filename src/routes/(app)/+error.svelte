@@ -5,7 +5,7 @@
 	import { House, LogIn, TriangleAlert } from '@lucide/svelte';
 </script>
 
-<div class="flex min-h-screen items-center justify-center bg-muted p-4">
+<div class="flex min-h-full items-center justify-center bg-muted p-4">
 	<Card.Root class="w-full max-w-md">
 		<Card.Header class="text-center">
 			<div

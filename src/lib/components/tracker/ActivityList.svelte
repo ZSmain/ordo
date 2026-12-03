@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Separator } from '#lib/components/ui/separator/index.js';
 	import type { TrackerActivityRow } from '#lib/tracker/activity-projection.js';
 	import { Search, X } from '@lucide/svelte';
 	import ActivityCard from './ActivityCard.svelte';
@@ -45,7 +44,7 @@
 </script>
 
 {#if activities && activities.length > 0}
-	<div class="mt-4 space-y-3">
+	<div class="space-y-3">
 		<div class="flex items-center justify-between gap-2">
 			<h2 class="text-lg font-semibold text-foreground">Activities</h2>
 			<span class="text-xs text-muted-foreground">
@@ -55,19 +54,19 @@
 		</div>
 
 		<div class="relative px-1">
-			<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+			<Search class="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 			<Input
 				type="text"
 				placeholder="Search activities... (Esc to clear)"
 				bind:value={searchQuery}
-				class="pr-9 pl-9"
+				class="ps-9 pe-9"
 				onkeydown={handleKeydown}
 			/>
 			{#if searchQuery}
 				<button
 					type="button"
 					onclick={clearSearch}
-					class="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+					class="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 					aria-label="Clear search"
 				>
 					<X class="h-4 w-4" />
@@ -91,7 +90,7 @@
 				{/if}
 			</div>
 		{:else}
-			<div class="grid grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				{#each visibleActivities as item (item.activity.id)}
 					<ActivityCard
 						activity={item.activity}
