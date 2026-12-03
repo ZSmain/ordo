@@ -175,7 +175,6 @@
 			{/if}
 
 			<div class="content-panel">
-				<Separator class="my-4" />
 				{#if currentTab === 'activities'}
 					{#if selectionStore.current.selectedCategoryIds.length === 0}
 						<EmptyState type="no-selection" />
@@ -212,14 +211,14 @@
 						</p>
 					</div>
 				{:else}
-					<div class="mt-4 space-y-3">
+					<div class="space-y-3">
 						<div class="flex items-center justify-between gap-2">
 							<h2 class="text-lg font-semibold text-foreground">Archived Activities</h2>
 							<span class="text-xs text-muted-foreground">
 								{archivedSelectedActivities.length} archived
 							</span>
 						</div>
-						<div class="grid grid-cols-2 gap-3">
+						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 							{#each archivedSelectedActivities as item (item.activity.id)}
 								<ActivityCard
 									activity={item.activity}

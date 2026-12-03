@@ -68,17 +68,17 @@
 <svelte:document onkeydown={handleKeydown} />
 
 <div class="rounded-2xl bg-primary px-3 py-2 text-primary-foreground">
-	<div class="flex items-center justify-between">
-		<div>
-			<div class="mb-1 text-sm opacity-80">
+	<div class="flex items-center justify-between gap-2">
+		<div class="min-w-0 flex-1">
+			<div class="mb-1 text-sm break-words opacity-80">
 				{timerState.categoryName} / {timerState.activityName}
 			</div>
-			<div class="font-mono text-2xl font-bold">{formatTime(elapsedSeconds)}</div>
+			<div class="font-mono text-2xl font-bold break-words">{formatTime(elapsedSeconds)}</div>
 			<div class="mt-1 text-xs opacity-60">Press Space or Esc to stop</div>
 		</div>
 		<Button
 			onclick={onStop}
-			class="flex h-10 w-10 items-center justify-center rounded-xl bg-background transition-colors hover:bg-muted"
+			class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background transition-colors hover:bg-muted"
 			aria-label="Stop timer (Space or Escape)"
 		>
 			<Square class="h-6 w-6 text-foreground" />

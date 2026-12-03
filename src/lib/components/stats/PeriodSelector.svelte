@@ -118,16 +118,16 @@
 	}
 </script>
 
-<div class="flex items-center justify-between">
-	<Button variant="outline" size="icon" onclick={goToPrevious}>
+<div class="flex flex-wrap items-center justify-between gap-2">
+	<Button variant="outline" size="icon" class="shrink-0" onclick={goToPrevious}>
 		<ChevronLeft class="size-4" />
 	</Button>
 
-	<div class="flex items-center gap-3">
+	<div class="flex min-w-0 items-center gap-3">
 		<select
 			value={selectedPeriod}
 			onchange={handlePeriodChange}
-			class="flex h-8 w-20 items-center justify-center rounded-md border border-input bg-transparent px-2 py-1 text-xs font-medium shadow-sm ring-offset-background focus:ring-1 focus:ring-ring focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+			class="flex h-8 w-auto min-w-20 shrink-0 items-center justify-center rounded-md border border-input bg-transparent px-2 py-1 text-xs font-medium shadow-sm ring-offset-background focus:ring-1 focus:ring-ring focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
 		>
 			<option value="day">Day</option>
 			<option value="week">Week</option>
@@ -135,16 +135,24 @@
 			<option value="year">Year</option>
 		</select>
 
-		<span class="text-sm font-medium">
+		<span class="min-w-0 text-sm font-medium break-words">
 			{formatPeriodLabel(selectedDate, selectedPeriod)}
 		</span>
 
 		{#if !isToday()}
-			<Badge variant="outline" class="cursor-pointer text-xs" onclick={goToToday}>Current</Badge>
+			<Badge variant="outline" class="shrink-0 cursor-pointer text-xs" onclick={goToToday}>
+				Current
+			</Badge>
 		{/if}
 	</div>
 
-	<Button variant="outline" size="icon" onclick={goToNext} disabled={!canGoToNext()}>
+	<Button
+		variant="outline"
+		size="icon"
+		class="shrink-0"
+		onclick={goToNext}
+		disabled={!canGoToNext()}
+	>
 		<ChevronRight class="size-4" />
 	</Button>
 </div>

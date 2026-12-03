@@ -33,7 +33,7 @@
 			{#each activities as activity (activity.activityId)}
 				<button
 					type="button"
-					class="flex w-full items-center justify-between gap-3 rounded-md bg-muted/50 p-2 text-left transition-colors hover:bg-muted"
+					class="flex w-full items-center justify-between gap-3 rounded-md bg-muted/50 p-2 text-start transition-colors hover:bg-muted"
 					onclick={() =>
 						onActivityClick?.({
 							id: activity.activityId,
@@ -60,7 +60,7 @@
 							</div>
 						</div>
 					</div>
-					<div class="shrink-0 text-right">
+					<div class="shrink-0 text-end">
 						<p class="text-sm font-medium">{formatDuration(activity.totalDuration)}</p>
 						<p class="text-xs text-muted-foreground">
 							{activity.sessionCount} session{activity.sessionCount === 1 ? '' : 's'}

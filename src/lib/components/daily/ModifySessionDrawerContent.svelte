@@ -7,6 +7,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
 	import { CalendarDate, getLocalTimeZone } from '@internationalized/date';
 	import { ChevronDown, ChevronsUpDown, Clock } from '@lucide/svelte';
 	import { formatDuration } from '#lib/time/index.js';
@@ -199,7 +200,7 @@
 		</Drawer.Title>
 	</Drawer.Header>
 
-	<div class="px-4 pb-4">
+	<div class="space-y-4 px-4 pb-4">
 		<div class="rounded-lg bg-muted/50 p-3 text-center">
 			<div class="mb-1 flex items-center justify-center gap-2">
 				<Clock class="h-4 w-4 text-muted-foreground" />
@@ -212,76 +213,76 @@
 				<div class="mt-1 text-xs text-destructive">End time must be after start time</div>
 			{/if}
 		</div>
+
+		{#if error}
+			<div class="rounded-md bg-destructive/10 p-3">
+				<p class="text-sm text-destructive">{error}</p>
+			</div>
+		{/if}
+
+		<div class="space-y-2">
+			<Label class="text-sm font-medium">Activity</Label>
+			<Popover.Root bind:open={activityPopoverOpen}>
+				<Popover.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="outline"
+							role="combobox"
+							aria-expanded={activityPopoverOpen}
+							class="w-full justify-between font-normal"
+							disabled={loading}
+						>
+							<span class="flex min-w-0 items-center gap-2">
+								<span class="shrink-0">{currentActivity.icon}</span>
+								<span class="truncate">{currentActivity.name}</span>
+							</span>
+							<ChevronsUpDown class="ms-2 size-4 shrink-0 opacity-50" />
+						</Button>
+					{/snippet}
+				</Popover.Trigger>
+				<Popover.Content class="w-[var(--bits-popover-anchor-width)] p-0" align="start">
+					<Command.Root value={selectedActivityId}>
+						<Command.Input placeholder="Search activities..." />
+						<Command.List>
+							{#if activitiesQuery?.loading}
+								<div class="py-6 text-center text-sm text-muted-foreground">
+									Loading activities...
+								</div>
+							{:else}
+								<Command.Empty>No activities found.</Command.Empty>
+								<Command.Group>
+									{#each activitiesQuery?.current ?? [] as activity (activity.id)}
+										<Command.Item
+											value={String(activity.id)}
+											keywords={[activity.name]}
+											onSelect={() => {
+												selectedActivityId = String(activity.id);
+												activityPopoverOpen = false;
+											}}
+										>
+											<span class="flex min-w-0 items-center gap-2">
+												<span class="shrink-0">{activity.icon}</span>
+												<span class="truncate">{activity.name}</span>
+												{#if activity.categories.length > 0}
+													<span class="truncate text-xs text-muted-foreground">
+														({activity.categories[0].name})
+													</span>
+												{/if}
+											</span>
+										</Command.Item>
+									{/each}
+								</Command.Group>
+							{/if}
+						</Command.List>
+					</Command.Root>
+				</Popover.Content>
+			</Popover.Root>
+		</div>
 	</div>
 
-	<div class="min-h-0 flex-1 overflow-y-auto">
+	<ScrollArea class="min-h-0 flex-1">
 		<div class="space-y-4 px-4 pb-4">
-			{#if error}
-				<div class="rounded-md bg-destructive/10 p-3">
-					<p class="text-sm text-destructive">{error}</p>
-				</div>
-			{/if}
-
-			<div class="space-y-2">
-				<Label class="text-sm font-medium">Activity</Label>
-				<Popover.Root bind:open={activityPopoverOpen}>
-					<Popover.Trigger>
-						{#snippet child({ props })}
-							<Button
-								{...props}
-								variant="outline"
-								role="combobox"
-								aria-expanded={activityPopoverOpen}
-								class="w-full justify-between font-normal"
-								disabled={loading}
-							>
-								<span class="flex min-w-0 items-center gap-2">
-									<span class="shrink-0">{currentActivity.icon}</span>
-									<span class="truncate">{currentActivity.name}</span>
-								</span>
-								<ChevronsUpDown class="ml-2 size-4 shrink-0 opacity-50" />
-							</Button>
-						{/snippet}
-					</Popover.Trigger>
-					<Popover.Content class="w-[var(--bits-popover-anchor-width)] p-0" align="start">
-						<Command.Root value={selectedActivityId}>
-							<Command.Input placeholder="Search activities..." />
-							<Command.List>
-								{#if activitiesQuery?.loading}
-									<div class="py-6 text-center text-sm text-muted-foreground">
-										Loading activities...
-									</div>
-								{:else}
-									<Command.Empty>No activities found.</Command.Empty>
-									<Command.Group>
-										{#each activitiesQuery?.current ?? [] as activity (activity.id)}
-											<Command.Item
-												value={String(activity.id)}
-												keywords={[activity.name]}
-												onSelect={() => {
-													selectedActivityId = String(activity.id);
-													activityPopoverOpen = false;
-												}}
-											>
-												<span class="flex min-w-0 items-center gap-2">
-													<span class="shrink-0">{activity.icon}</span>
-													<span class="truncate">{activity.name}</span>
-													{#if activity.categories.length > 0}
-														<span class="truncate text-xs text-muted-foreground">
-															({activity.categories[0].name})
-														</span>
-													{/if}
-												</span>
-											</Command.Item>
-										{/each}
-									</Command.Group>
-								{/if}
-							</Command.List>
-						</Command.Root>
-					</Popover.Content>
-				</Popover.Root>
-			</div>
-
 			<div class="space-y-3 rounded-lg bg-muted/50 p-3">
 				<Label class="block text-center text-xs font-medium tracking-wide text-muted-foreground">
 					START TIME
@@ -415,7 +416,7 @@
 				/>
 			</div>
 		</div>
-	</div>
+	</ScrollArea>
 </div>
 
 <Drawer.Footer class="mx-auto w-full max-w-md shrink-0">

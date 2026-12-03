@@ -8,6 +8,6 @@
 	<title>Authentication - Ordo</title>
 </svelte:head>
 
-<div class="min-h-screen bg-background">
+<div class="min-h-dvh bg-background">
 	{@render children?.()}
 </div>

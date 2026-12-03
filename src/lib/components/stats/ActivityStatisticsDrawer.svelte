@@ -3,6 +3,7 @@
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
 	import { formatDuration } from '#lib/time/index.js';
 	import { Calendar, ChartBar, ChevronDown, Timer } from '@lucide/svelte';
 	import { scaleBand, scaleQuantize } from 'd3-scale';
@@ -202,14 +203,6 @@
 		return `${date.getUTCFullYear()}-${month}`;
 	}
 
-	function maxDate(left: Date, right: Date): Date {
-		return left.getTime() >= right.getTime() ? left : right;
-	}
-
-	function minDate(left: Date, right: Date): Date {
-		return left.getTime() <= right.getTime() ? left : right;
-	}
-
 	function formatCalendarMonthLabel(date: Date): string {
 		return date.toLocaleDateString('en-US', {
 			month: 'short',
@@ -379,24 +372,20 @@
 		const hasGoalHits = Object.keys(calendarGoalHits).length > 0;
 		if (calendarChartData.length === 0 && !hasGoalHits) return null;
 
-		let firstActiveDate: Date | null = null;
-		const consider = (date: Date) => {
-			if (!firstActiveDate || date.getTime() < firstActiveDate.getTime()) {
-				firstActiveDate = date;
-			}
-		};
-
+		const candidateDates: Date[] = [];
 		for (const entry of calendarChartData) {
-			if (entry.duration > 0) consider(entry.date);
+			if (entry.duration > 0) candidateDates.push(entry.date);
 		}
 
-		if (!firstActiveDate && hasGoalHits) {
+		if (candidateDates.length === 0 && hasGoalHits) {
 			for (const key of Object.keys(calendarGoalHits)) {
 				const date = new Date(`${key}T00:00:00.000Z`);
-				if (!Number.isNaN(date.getTime())) consider(date);
+				if (!Number.isNaN(date.getTime())) candidateDates.push(date);
 			}
 		}
 
+		candidateDates.sort((a, b) => a.getTime() - b.getTime());
+		const firstActiveDate = candidateDates[0];
 		if (!firstActiveDate) return calendarYearStart;
 
 		return new Date(Date.UTC(firstActiveDate.getUTCFullYear(), firstActiveDate.getUTCMonth(), 1));
@@ -435,8 +424,8 @@
 			const monthEnd = new Date(
 				Date.UTC(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth() + 1, 0)
 			);
-			const visibleMonthStart = maxDate(monthStart, visibleStart);
-			const visibleMonthEnd = minDate(monthEnd, todayUtc);
+			const visibleMonthStart = monthStart;
+			const visibleMonthEnd = monthEnd;
 			const gridStart = startOfUtcWeek(visibleMonthStart);
 			const gridEnd = endOfUtcWeek(visibleMonthEnd);
 			const cells: CalendarHeatmapCell[] = [];
@@ -477,7 +466,7 @@
 </script>
 
 <Drawer.Root {open} {onOpenChange}>
-	<Drawer.Content class="flex flex-col">
+	<Drawer.Content class="flex h-[80vh] flex-col">
 		<div class="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col overflow-hidden">
 			<Drawer.Header class="pb-2">
 				<Drawer.Title class="text-center">
@@ -535,7 +524,7 @@
 				</DropdownMenu.Root>
 			</div>
 
-			<div class="min-h-0 flex-1 overflow-y-auto">
+			<ScrollArea class="min-h-0 flex-1">
 				<div class="space-y-4 px-4 pb-8">
 					{#if statisticsQuery}
 						{#if statisticsQuery.loading}
@@ -571,9 +560,9 @@
 													This Year
 												</p>
 												<div class="mt-1 flex items-baseline gap-2">
-													<span class="text-4xl leading-none font-semibold"
-														>{calendarRecordCount}</span
-													>
+													<span class="text-4xl leading-none font-semibold">
+														{calendarRecordCount}
+													</span>
 													<span class="text-sm text-muted-foreground">records</span>
 												</div>
 												<p class="mt-1 text-xs text-muted-foreground">
@@ -592,15 +581,15 @@
 													</div>
 												{/each}
 											</div>
-											<div class="overflow-x-auto pb-2">
+											<ScrollArea orientation="horizontal" class="w-full min-w-0 pb-4" dir="rtl">
 												<Chart.Container
 													config={chartConfig}
 													class="aspect-auto h-auto min-w-max shrink-0"
 												>
-													<div class="flex min-w-max items-start gap-3">
+													<div class="flex min-w-max items-start gap-3 [direction:ltr]">
 														{#each calendarMonthSections as month (month.key)}
 															<div class="space-y-2">
-																<p class="pl-0.5 text-[11px] font-medium text-muted-foreground/80">
+																<p class="ps-0.5 text-[11px] font-medium text-muted-foreground/80">
 																	{month.label}
 																</p>
 																<div
@@ -616,7 +605,7 @@
 																		>
 																			{#if cell.goalHit !== null}
 																				<span
-																					class="pointer-events-none absolute -top-0.5 -right-0.5 block h-1.5 w-1.5 rounded-full ring-1 ring-background {cell.goalHit
+																					class="pointer-events-none absolute -end-0.5 -top-0.5 block h-1.5 w-1.5 rounded-full ring-1 ring-background {cell.goalHit
 																						? 'bg-emerald-500'
 																						: 'bg-rose-500'}"
 																					aria-hidden="true"
@@ -629,7 +618,7 @@
 														{/each}
 													</div>
 												</Chart.Container>
-											</div>
+											</ScrollArea>
 										</div>
 										<div
 											class="mt-4 grid gap-1 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-3"
@@ -730,53 +719,63 @@
 								{/if}
 
 								{#if chartData.length > 0}
+									{@const minWidth = Math.max(320, chartData.length * 28)}
 									<div class="rounded-lg border bg-card p-4">
 										<h3 class="mb-3 text-sm font-medium text-muted-foreground">
 											Time Distribution
 										</h3>
-										<Chart.Container config={chartConfig} class="h-45 w-full">
-											<BarChart
-												data={chartData}
-												xScale={scaleBand().padding(0.3)}
-												x="label"
-												axis="x"
-												series={[
-													{ key: 'duration', label: 'Time', color: chartConfig.duration.color }
-												]}
-												props={{
-													bars: {
-														stroke: 'none',
-														rounded: 'all',
-														radius: 4,
-														initialHeight: 0,
-														motion: {
-															x: { type: 'tween', duration: 400, easing: cubicInOut },
-															width: { type: 'tween', duration: 400, easing: cubicInOut },
-															height: { type: 'tween', duration: 400, easing: cubicInOut },
-															y: { type: 'tween', duration: 400, easing: cubicInOut }
-														}
-													},
-													highlight: { area: { fill: 'none' } },
-													xAxis: { format: (d: string) => d },
-													yAxis: { format: (value: number) => formatDuration(value) }
-												}}
+										<ScrollArea orientation="horizontal" class="w-full min-w-0 pb-4">
+											<Chart.Container
+												config={chartConfig}
+												class="h-45 w-full"
+												style={`min-width: ${minWidth}px;`}
 											>
-												{#snippet tooltip()}
-													<Chart.Tooltip>
-														{#snippet formatter({ value, name })}
-															<div
-																class="flex w-full items-center justify-between gap-2 leading-none"
-															>
-																<span class="text-muted-foreground">{name}</span>
-																<span class="font-mono font-medium text-foreground tabular-nums">
-																	{formatDuration(Number(value))}
-																</span>
-															</div>
-														{/snippet}
-													</Chart.Tooltip>
-												{/snippet}
-											</BarChart>
-										</Chart.Container>
+												<BarChart
+													data={chartData}
+													xScale={scaleBand().padding(0.3)}
+													x="label"
+													axis="x"
+													series={[
+														{ key: 'duration', label: 'Time', color: chartConfig.duration.color }
+													]}
+													props={{
+														bars: {
+															stroke: 'none',
+															rounded: 'all',
+															radius: 4,
+															initialHeight: 0,
+															motion: {
+																x: { type: 'tween', duration: 400, easing: cubicInOut },
+																width: { type: 'tween', duration: 400, easing: cubicInOut },
+																height: { type: 'tween', duration: 400, easing: cubicInOut },
+																y: { type: 'tween', duration: 400, easing: cubicInOut }
+															}
+														},
+														highlight: { area: { fill: 'none' } },
+														xAxis: {
+															format: (d: string) => d,
+															tickOcclusion: { padding: 4, priority: 'start-end' }
+														},
+														yAxis: { format: (value: number) => formatDuration(value) }
+													}}
+												>
+													{#snippet tooltip()}
+														<Chart.Tooltip>
+															{#snippet formatter({ value, name })}
+																<div
+																	class="flex w-full items-center justify-between gap-2 leading-none"
+																>
+																	<span class="text-muted-foreground">{name}</span>
+																	<span class="font-mono font-medium text-foreground tabular-nums">
+																		{formatDuration(Number(value))}
+																	</span>
+																</div>
+															{/snippet}
+														</Chart.Tooltip>
+													{/snippet}
+												</BarChart>
+											</Chart.Container>
+										</ScrollArea>
 									</div>
 								{/if}
 
@@ -845,17 +844,7 @@
 						</div>
 					{/if}
 				</div>
-			</div>
+			</ScrollArea>
 		</div>
-
-		<Drawer.Footer class="shrink-0">
-			<Drawer.Close class="w-full">
-				<button
-					class="w-full rounded-md border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
-				>
-					Close
-				</button>
-			</Drawer.Close>
-		</Drawer.Footer>
 	</Drawer.Content>
 </Drawer.Root>
