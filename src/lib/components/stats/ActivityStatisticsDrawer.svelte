@@ -3,6 +3,7 @@
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
 	import { formatDuration } from '#lib/time/index.js';
 	import { Calendar, ChartBar, ChevronDown, Timer } from '@lucide/svelte';
 	import { scaleBand, scaleQuantize } from 'd3-scale';
@@ -473,7 +474,7 @@
 </script>
 
 <Drawer.Root {open} {onOpenChange}>
-	<Drawer.Content class="flex flex-col">
+	<Drawer.Content class="flex h-[80vh] flex-col">
 		<div class="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col overflow-hidden">
 			<Drawer.Header class="pb-2">
 				<Drawer.Title class="text-center">
@@ -531,7 +532,7 @@
 				</DropdownMenu.Root>
 			</div>
 
-			<div class="min-h-0 flex-1 overflow-y-auto">
+			<ScrollArea class="min-h-0 flex-1">
 				<div class="space-y-4 px-4 pb-8">
 					{#if statisticsQuery}
 						{#if statisticsQuery.loading}
@@ -588,7 +589,7 @@
 													</div>
 												{/each}
 											</div>
-											<div class="overflow-x-auto pb-2">
+											<ScrollArea orientation="horizontal" class="w-full min-w-0 pb-4">
 												<Chart.Container
 													config={chartConfig}
 													class="aspect-auto h-auto min-w-max shrink-0"
@@ -625,7 +626,7 @@
 														{/each}
 													</div>
 												</Chart.Container>
-											</div>
+											</ScrollArea>
 										</div>
 										<div
 											class="mt-4 grid gap-1 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-3"
@@ -841,17 +842,7 @@
 						</div>
 					{/if}
 				</div>
-			</div>
+			</ScrollArea>
 		</div>
-
-		<Drawer.Footer class="shrink-0">
-			<Drawer.Close class="w-full">
-				<button
-					class="w-full rounded-md border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
-				>
-					Close
-				</button>
-			</Drawer.Close>
-		</Drawer.Footer>
 	</Drawer.Content>
 </Drawer.Root>
