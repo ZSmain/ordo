@@ -203,14 +203,6 @@
 		return `${date.getUTCFullYear()}-${month}`;
 	}
 
-	function maxDate(left: Date, right: Date): Date {
-		return left.getTime() >= right.getTime() ? left : right;
-	}
-
-	function minDate(left: Date, right: Date): Date {
-		return left.getTime() <= right.getTime() ? left : right;
-	}
-
 	function formatCalendarMonthLabel(date: Date): string {
 		return date.toLocaleDateString('en-US', {
 			month: 'short',
@@ -432,8 +424,8 @@
 			const monthEnd = new Date(
 				Date.UTC(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth() + 1, 0)
 			);
-			const visibleMonthStart = maxDate(monthStart, visibleStart);
-			const visibleMonthEnd = minDate(monthEnd, todayUtc);
+			const visibleMonthStart = monthStart;
+			const visibleMonthEnd = monthEnd;
 			const gridStart = startOfUtcWeek(visibleMonthStart);
 			const gridEnd = endOfUtcWeek(visibleMonthEnd);
 			const cells: CalendarHeatmapCell[] = [];
@@ -589,12 +581,12 @@
 													</div>
 												{/each}
 											</div>
-											<ScrollArea orientation="horizontal" class="w-full min-w-0 pb-4">
+											<ScrollArea orientation="horizontal" class="w-full min-w-0 pb-4" dir="rtl">
 												<Chart.Container
 													config={chartConfig}
 													class="aspect-auto h-auto min-w-max shrink-0"
 												>
-													<div class="flex min-w-max items-start gap-3">
+													<div class="flex min-w-max items-start gap-3 [direction:ltr]">
 														{#each calendarMonthSections as month (month.key)}
 															<div class="space-y-2">
 																<p class="ps-0.5 text-[11px] font-medium text-muted-foreground/80">
