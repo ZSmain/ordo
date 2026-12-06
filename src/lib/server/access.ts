@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { and, eq, inArray } from 'drizzle-orm';
+import { chunkIds } from './activity-catalog.js';
 import {
 	activity,
 	category,
@@ -57,10 +58,7 @@ export async function requireOwnedCategories(
 	}
 
 	const uniqueCategoryIds = [...new Set(categoryIds)];
-	const chunks: number[][] = [];
-	for (let i = 0; i < uniqueCategoryIds.length; i += 90) {
-		chunks.push(uniqueCategoryIds.slice(i, i + 90));
-	}
+	const chunks = chunkIds(uniqueCategoryIds);
 
 	const existingByChunk = await Promise.all(
 		chunks.map((chunk) =>

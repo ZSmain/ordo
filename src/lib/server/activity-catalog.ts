@@ -24,6 +24,14 @@ type DbReader = Pick<App.Locals['db'], 'select'>;
 
 const D1_IN_LIMIT = 90;
 
+export function chunkIds(ids: number[]): number[][] {
+	const chunks: number[][] = [];
+	for (let i = 0; i < ids.length; i += D1_IN_LIMIT) {
+		chunks.push(ids.slice(i, i + D1_IN_LIMIT));
+	}
+	return chunks;
+}
+
 export async function getCategoriesForActivityIds(
 	db: DbReader,
 	activityIds: number[]
@@ -32,10 +40,7 @@ export async function getCategoriesForActivityIds(
 		return new Map();
 	}
 
-	const chunks: number[][] = [];
-	for (let i = 0; i < activityIds.length; i += D1_IN_LIMIT) {
-		chunks.push(activityIds.slice(i, i + D1_IN_LIMIT));
-	}
+	const chunks = chunkIds(activityIds);
 
 	const rowsByChunk = await Promise.all(
 		chunks.map((chunk) =>

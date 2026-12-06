@@ -4,6 +4,7 @@ import {
 	requireOwnedCategory
 } from '#lib/server/access.js';
 import {
+	chunkIds,
 	getCategoriesForActivityId,
 	getCategoriesForActivityIds,
 	getRepresentativeCategory,
@@ -66,10 +67,7 @@ async function getCategoryDtosByIds(
 ) {
 	if (categoryIds.length === 0) return [];
 
-	const chunks: number[][] = [];
-	for (let i = 0; i < categoryIds.length; i += 90) {
-		chunks.push(categoryIds.slice(i, i + 90));
-	}
+	const chunks = chunkIds(categoryIds);
 
 	const rowsByChunk = await Promise.all(
 		chunks.map((chunk) =>

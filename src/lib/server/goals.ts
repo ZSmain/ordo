@@ -7,6 +7,7 @@ import {
 	type GoalHistoryEntry,
 	type GoalValues
 } from '#lib/goals/index.js';
+import { chunkIds } from '#lib/server/activity-catalog.js';
 import { goalHistory } from '#lib/server/db/schema.js';
 import type { ActivityGoalState } from '#lib/tracker/dtos.js';
 import { and, eq, inArray } from 'drizzle-orm';
@@ -71,18 +72,13 @@ function toDisplayGoals(entries: GoalHistoryEntry[], now: Date): DisplayGoals {
 	return { current, pending, effectiveDate: tomorrow };
 }
 
-const D1_IN_LIMIT = 90;
-
 async function fetchGoalRows(
 	executor: DbExecutor,
 	activityIds: number[]
 ): Promise<GoalHistoryRow[]> {
 	if (activityIds.length === 0) return [];
 
-	const chunks: number[][] = [];
-	for (let i = 0; i < activityIds.length; i += D1_IN_LIMIT) {
-		chunks.push(activityIds.slice(i, i + D1_IN_LIMIT));
-	}
+	const chunks = chunkIds(activityIds);
 
 	const rowsByChunk = await Promise.all(
 		chunks.map((chunk) =>
