@@ -1,10 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import favicon from '#lib/assets/favicon.svg';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { Calendar, ChartColumn, Settings, Timer } from '@lucide/svelte';
-	import './../layout.css';
 
 	let { children } = $props();
 
@@ -16,10 +14,6 @@
 		{ href: resolve('settings'), icon: Settings, label: 'Settings', path: '/settings' }
 	];
 </script>
-
-<svelte:head>
-	<link rel="icon" href={favicon} />
-</svelte:head>
 
 <div class="flex h-dvh flex-col overflow-hidden bg-muted md:flex-row">
 	<Toaster position="top-right" />
