@@ -7,6 +7,14 @@
 	import './../layout.css';
 
 	let { children } = $props();
+
+	// Settings is last: the rail pins it to the bottom, the sidebar and mobile nav list all four.
+	const links = [
+		{ href: resolve('/(app)'), icon: Timer, label: 'Timer', path: '/' },
+		{ href: resolve('daily'), icon: Calendar, label: 'Daily', path: '/daily' },
+		{ href: resolve('stats'), icon: ChartColumn, label: 'Stats', path: '/stats' },
+		{ href: resolve('settings'), icon: Settings, label: 'Settings', path: '/settings' }
+	];
 </script>
 
 <svelte:head>
@@ -26,68 +34,44 @@
 			</div>
 
 			<div class="flex flex-col items-center gap-3">
-				<a
-					href={resolve('/(app)')}
-					class={[
-						'flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors',
-						page.url.pathname === '/'
-							? 'bg-primary/10 font-semibold text-primary'
-							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-					]}
-					aria-current={page.url.pathname === '/' ? 'page' : undefined}
-					title="Timer"
-				>
-					<Timer class="h-5 w-5" />
-					<span class="text-[10px] font-medium">Timer</span>
-				</a>
-
-				<a
-					href={resolve('daily')}
-					class={[
-						'flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors',
-						page.url.pathname === '/daily'
-							? 'bg-primary/10 font-semibold text-primary'
-							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-					]}
-					aria-current={page.url.pathname === '/daily' ? 'page' : undefined}
-					title="Daily"
-				>
-					<Calendar class="h-5 w-5" />
-					<span class="text-[10px] font-medium">Daily</span>
-				</a>
-
-				<a
-					href={resolve('stats')}
-					class={[
-						'flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors',
-						page.url.pathname === '/stats'
-							? 'bg-primary/10 font-semibold text-primary'
-							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-					]}
-					aria-current={page.url.pathname === '/stats' ? 'page' : undefined}
-					title="Stats"
-				>
-					<ChartColumn class="h-5 w-5" />
-					<span class="text-[10px] font-medium">Stats</span>
-				</a>
+				{#each links.slice(0, -1) as { href, icon: Icon, label, path } (path)}
+					{const active = $derived(page.url.pathname === path)}
+					<a
+						{href}
+						class={[
+							'flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors',
+							active
+								? 'bg-primary/10 font-semibold text-primary'
+								: 'text-muted-foreground hover:bg-muted hover:text-foreground'
+						]}
+						aria-current={active ? 'page' : undefined}
+						title={label}
+					>
+						<Icon class="h-5 w-5" />
+						<span class="text-[10px] font-medium">{label}</span>
+					</a>
+				{/each}
 			</div>
 		</div>
 
 		<div class="flex flex-col items-center gap-4">
-			<a
-				href={resolve('settings')}
-				class={[
-					'flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors',
-					page.url.pathname === '/settings'
-						? 'bg-primary/10 font-semibold text-primary'
-						: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-				]}
-				aria-current={page.url.pathname === '/settings' ? 'page' : undefined}
-				title="Settings"
-			>
-				<Settings class="h-5 w-5" />
-				<span class="text-[10px] font-medium">Settings</span>
-			</a>
+			{#each links.slice(-1) as { href, icon: Icon, label, path } (path)}
+				{const active = $derived(page.url.pathname === path)}
+				<a
+					{href}
+					class={[
+						'flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors',
+						active
+							? 'bg-primary/10 font-semibold text-primary'
+							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
+					]}
+					aria-current={active ? 'page' : undefined}
+					title={label}
+				>
+					<Icon class="h-5 w-5" />
+					<span class="text-[10px] font-medium">{label}</span>
+				</a>
+			{/each}
 		</div>
 	</nav>
 
@@ -104,61 +88,22 @@
 			</div>
 
 			<div class="space-y-1.5">
-				<a
-					href={resolve('/(app)')}
-					class={[
-						'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-						page.url.pathname === '/'
-							? 'bg-primary/10 font-semibold text-primary'
-							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-					]}
-					aria-current={page.url.pathname === '/' ? 'page' : undefined}
-				>
-					<Timer class="h-5 w-5" />
-					<span>Timer</span>
-				</a>
-
-				<a
-					href={resolve('daily')}
-					class={[
-						'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-						page.url.pathname === '/daily'
-							? 'bg-primary/10 font-semibold text-primary'
-							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-					]}
-					aria-current={page.url.pathname === '/daily' ? 'page' : undefined}
-				>
-					<Calendar class="h-5 w-5" />
-					<span>Daily</span>
-				</a>
-
-				<a
-					href={resolve('stats')}
-					class={[
-						'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-						page.url.pathname === '/stats'
-							? 'bg-primary/10 font-semibold text-primary'
-							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-					]}
-					aria-current={page.url.pathname === '/stats' ? 'page' : undefined}
-				>
-					<ChartColumn class="h-5 w-5" />
-					<span>Stats</span>
-				</a>
-
-				<a
-					href={resolve('settings')}
-					class={[
-						'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-						page.url.pathname === '/settings'
-							? 'bg-primary/10 font-semibold text-primary'
-							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
-					]}
-					aria-current={page.url.pathname === '/settings' ? 'page' : undefined}
-				>
-					<Settings class="h-5 w-5" />
-					<span>Settings</span>
-				</a>
+				{#each links as { href, icon: Icon, label, path } (path)}
+					{const active = $derived(page.url.pathname === path)}
+					<a
+						{href}
+						class={[
+							'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+							active
+								? 'bg-primary/10 font-semibold text-primary'
+								: 'text-muted-foreground hover:bg-muted hover:text-foreground'
+						]}
+						aria-current={active ? 'page' : undefined}
+					>
+						<Icon class="h-5 w-5" />
+						<span>{label}</span>
+					</a>
+				{/each}
 			</div>
 		</div>
 	</nav>
@@ -175,53 +120,20 @@
 		<div
 			class="flex items-center justify-around px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
 		>
-			<a
-				href={resolve('/(app)')}
-				class={[
-					'flex flex-col items-center gap-1 transition-colors',
-					page.url.pathname === '/' ? 'text-primary' : 'text-muted-foreground'
-				]}
-				aria-current={page.url.pathname === '/' ? 'page' : undefined}
-			>
-				<Timer class="h-6 w-6" />
-				<span class="text-xs font-medium">Timer</span>
-			</a>
-
-			<a
-				href={resolve('daily')}
-				class={[
-					'flex flex-col items-center gap-1 transition-colors',
-					page.url.pathname === '/daily' ? 'text-primary' : 'text-muted-foreground'
-				]}
-				aria-current={page.url.pathname === '/daily' ? 'page' : undefined}
-			>
-				<Calendar class="h-6 w-6" />
-				<span class="text-xs font-medium">Daily</span>
-			</a>
-
-			<a
-				href={resolve('stats')}
-				class={[
-					'flex flex-col items-center gap-1 transition-colors',
-					page.url.pathname === '/stats' ? 'text-primary' : 'text-muted-foreground'
-				]}
-				aria-current={page.url.pathname === '/stats' ? 'page' : undefined}
-			>
-				<ChartColumn class="h-6 w-6" />
-				<span class="text-xs font-medium">Stats</span>
-			</a>
-
-			<a
-				href={resolve('settings')}
-				class={[
-					'flex flex-col items-center gap-1 transition-colors',
-					page.url.pathname === '/settings' ? 'text-primary' : 'text-muted-foreground'
-				]}
-				aria-current={page.url.pathname === '/settings' ? 'page' : undefined}
-			>
-				<Settings class="h-6 w-6" />
-				<span class="text-xs font-medium">Settings</span>
-			</a>
+			{#each links as { href, icon: Icon, label, path } (path)}
+				{const active = $derived(page.url.pathname === path)}
+				<a
+					{href}
+					class={[
+						'flex flex-col items-center gap-1 transition-colors',
+						active ? 'text-primary' : 'text-muted-foreground'
+					]}
+					aria-current={active ? 'page' : undefined}
+				>
+					<Icon class="h-6 w-6" />
+					<span class="text-xs font-medium">{label}</span>
+				</a>
+			{/each}
 		</div>
 	</nav>
 </div>
