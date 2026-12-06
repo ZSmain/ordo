@@ -3,11 +3,6 @@ declare global {
 		interface Locals {
 			db: DrizzleClient;
 			auth: BetterAuth;
-			session?: {
-				id: string;
-				userId: string;
-				expiresAt: Date;
-			};
 			user?: {
 				id: string;
 				email: string;

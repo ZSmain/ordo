@@ -1,11 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 
-export const load = async ({ locals, request }) => {
-	const session = await locals.auth.api.getSession({
-		headers: request.headers
-	});
-
-	if (session) {
+export const load = async ({ locals }) => {
+	if (locals.user) {
 		throw redirect(302, '/');
 	}
 
