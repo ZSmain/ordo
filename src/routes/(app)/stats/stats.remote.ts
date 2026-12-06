@@ -6,8 +6,7 @@ import {
 	monthBounds,
 	toDateKey,
 	todayDateKey,
-	weekBounds,
-	type PeriodGoalSummary
+	weekBounds
 } from '#lib/goals/index.js';
 import { requireOwnedActivity } from '#lib/server/access.js';
 import {
@@ -28,18 +27,6 @@ function getSessionRange(startDate: string, endDate: string) {
 	const end = new Date(`${endDate}T00:00:00.000Z`);
 	end.setUTCDate(end.getUTCDate() + 1);
 	return { start, end };
-}
-
-function periodSummaryPayload(summary: PeriodGoalSummary) {
-	return {
-		start: summary.start,
-		end: summary.end,
-		durationSeconds: summary.durationSeconds,
-		goalMinutes: summary.goalMinutes,
-		goalHit: summary.goalHit,
-		dailyHits: summary.dailyHits,
-		dailyGoalDays: summary.dailyGoalDays
-	};
 }
 
 export const getCategoryStats = query(
@@ -76,7 +63,7 @@ export const getCategoryStats = query(
 			.all();
 
 		const categoriesByActivityId = await getCategoriesForActivityIds(db, [
-			...new Set(sessions.map((session: (typeof sessions)[number]) => session.activityId))
+			...new Set(sessions.map((session) => session.activityId))
 		]);
 
 		const categoryStatsMap = new Map<
@@ -91,7 +78,7 @@ export const getCategoryStats = query(
 			}
 		>();
 
-		sessions.forEach((session: (typeof sessions)[number]) => {
+		sessions.forEach((session) => {
 			const categoriesForActivity = categoriesByActivityId.get(session.activityId) ?? [];
 			const sessionCategories =
 				categoriesForActivity.length > 0
@@ -164,12 +151,10 @@ export const getActivityStats = query(
 			.orderBy(sql`totalDuration DESC`)
 			.all();
 
-		const activityIds = activityStats.map(
-			(stat: (typeof activityStats)[number]) => stat.activityId
-		);
+		const activityIds = activityStats.map((stat) => stat.activityId);
 		const categoriesByActivityId = await getCategoriesForActivityIds(db, activityIds);
 
-		return activityStats.map((stat: (typeof activityStats)[number]) => {
+		return activityStats.map((stat) => {
 			const categories = categoriesByActivityId.get(stat.activityId) ?? [];
 
 			return {
@@ -373,20 +358,6 @@ export const getActivityStatistics = query(
 				.all()
 		]);
 
-		const sessionsForGoals = sessions.map((session: (typeof sessions)[number]) => ({
-			startedAt: session.startedAt,
-			duration: session.duration,
-			isActive: false as const
-		}));
-
-		const goalSessions = goalSessionsForSummary.map(
-			(session: (typeof goalSessionsForSummary)[number]) => ({
-				startedAt: session.startedAt,
-				duration: session.duration,
-				isActive: false as const
-			})
-		);
-
 		const goalHitsStart =
 			startDate ?? (sessions[0] ? toDateKey(new Date(sessions[0].startedAt)) : today);
 		const goalHitsEnd = endDate ?? today;
@@ -394,16 +365,10 @@ export const getActivityStatistics = query(
 
 		const goalSummary = {
 			activeGoal: getActiveGoal(goalHistory, today),
-			week: periodSummaryPayload(evaluateWeek(goalHistory, goalSessions, today, today)),
-			month: periodSummaryPayload(evaluateMonth(goalHistory, goalSessions, today, today)),
+			week: evaluateWeek(goalHistory, goalSessionsForSummary, today, today),
+			month: evaluateMonth(goalHistory, goalSessionsForSummary, today, today),
 			/** dateKey → hit (true) / miss (false). Days without a daily goal are omitted. */
-			dailyGoalHits: dailyGoalHitsForRange(
-				goalHistory,
-				sessionsForGoals,
-				goalHitsStart,
-				goalHitsEnd,
-				today
-			)
+			dailyGoalHits: dailyGoalHitsForRange(goalHistory, sessions, goalHitsStart, goalHitsEnd, today)
 		};
 
 		if (sessions.length === 0) {
@@ -433,10 +398,7 @@ export const getActivityStatistics = query(
 
 			switch (granularity) {
 				case 'daily': {
-					const year = date.getUTCFullYear();
-					const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-					const day = String(date.getUTCDate()).padStart(2, '0');
-					key = `${year}-${month}-${day}`;
+					key = toDateKey(date);
 					sortKey = key;
 					label = date.toLocaleDateString('en-US', {
 						month: 'short',
@@ -463,9 +425,7 @@ export const getActivityStatistics = query(
 					break;
 				}
 				case 'monthly': {
-					const year = date.getUTCFullYear();
-					const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-					key = `${year}-${month}`;
+					key = toDateKey(date).slice(0, 7);
 					sortKey = key;
 					label = date.toLocaleDateString('en-US', {
 						month: 'short',

@@ -28,6 +28,20 @@ function assertValidRange(start: Date, end: Date, now: Date): void {
 	}
 }
 
+async function closeSession(db: Db, session: { id: number; startedAt: Date }, now: Date) {
+	return await db
+		.update(timeSession)
+		.set({
+			stoppedAt: now,
+			duration: calcDurationSeconds(session.startedAt, now),
+			isActive: false,
+			updatedAt: now
+		})
+		.where(eq(timeSession.id, session.id))
+		.returning()
+		.get();
+}
+
 function assertTrackableActivity(activityRow: { archived: boolean }): void {
 	if (activityRow.archived) {
 		error(400, 'Cannot track time for an archived activity');
@@ -115,15 +129,7 @@ export async function startActiveSession(
 		.all();
 
 	for (const session of activeSessions) {
-		await db
-			.update(timeSession)
-			.set({
-				stoppedAt: now,
-				duration: calcDurationSeconds(session.startedAt, now),
-				isActive: false,
-				updatedAt: now
-			})
-			.where(eq(timeSession.id, session.id));
+		await closeSession(db, session, now);
 	}
 
 	return await db
@@ -151,15 +157,5 @@ export async function stopActiveSession(
 		error(404, 'Active session not found');
 	}
 
-	return await db
-		.update(timeSession)
-		.set({
-			stoppedAt: now,
-			duration: calcDurationSeconds(session.startedAt, now),
-			isActive: false,
-			updatedAt: now
-		})
-		.where(eq(timeSession.id, input.sessionId))
-		.returning()
-		.get();
+	return await closeSession(db, session, now);
 }

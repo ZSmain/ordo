@@ -4,6 +4,7 @@ import {
 	requireOwnedCategory
 } from '#lib/server/access.js';
 import {
+	chunkIds,
 	getCategoriesForActivityId,
 	getCategoriesForActivityIds,
 	getRepresentativeCategory,
@@ -39,8 +40,8 @@ import { error } from '@sveltejs/kit';
 import { and, eq, inArray } from 'drizzle-orm';
 import * as v from 'valibot';
 
-const { ...insertCategoryEntries } = insertCategorySchema.entries;
-const { ...insertActivityEntries } = insertActivitySchema.entries;
+const insertCategoryEntries = v.omit(insertCategorySchema, ['userId']).entries;
+const insertActivityEntries = v.omit(insertActivitySchema, ['userId']).entries;
 const optionalGoalMinutes = activityGoalFieldsSchema.entries.dailyGoal;
 
 function sanitizeGoalMinutes(value: number | null | undefined): number | null {
@@ -66,10 +67,7 @@ async function getCategoryDtosByIds(
 ) {
 	if (categoryIds.length === 0) return [];
 
-	const chunks: number[][] = [];
-	for (let i = 0; i < categoryIds.length; i += 90) {
-		chunks.push(categoryIds.slice(i, i + 90));
-	}
+	const chunks = chunkIds(categoryIds);
 
 	const rowsByChunk = await Promise.all(
 		chunks.map((chunk) =>

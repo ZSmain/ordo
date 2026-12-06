@@ -3,12 +3,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { LayoutGrid, Plus } from '@lucide/svelte';
 
-	interface Props {
-		userId: string;
-	}
-
-	let { userId }: Props = $props();
-
 	let isExpanded = $state(false);
 	let showCategoryForm = $state(false);
 	let showActivityForm = $state(false);
@@ -47,7 +41,7 @@
 <svelte:window onpointerdown={handleOutsideClick} />
 
 <div
-	class="pointer-events-none absolute end-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50"
+	class="pointer-events-none absolute inset-e-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50"
 	{@attach (node) => {
 		container = node as HTMLDivElement;
 		return () => {
@@ -104,6 +98,6 @@
 	</div>
 </div>
 
-<CreateCategory bind:open={showCategoryForm} onCategoryCreated={handleCategoryCreated} {userId} />
+<CreateCategory bind:open={showCategoryForm} onCategoryCreated={handleCategoryCreated} />
 
-<CreateActivity bind:open={showActivityForm} onActivityCreated={handleActivityCreated} {userId} />
+<CreateActivity bind:open={showActivityForm} onActivityCreated={handleActivityCreated} />

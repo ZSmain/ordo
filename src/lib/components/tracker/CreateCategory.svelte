@@ -20,10 +20,9 @@
 		open: boolean;
 		onOpenChange?: (open: boolean) => void;
 		onCategoryCreated?: () => void;
-		userId: string;
 	}
 
-	let { open = $bindable(), onOpenChange, onCategoryCreated, userId }: Props = $props();
+	let { open = $bindable(), onOpenChange, onCategoryCreated }: Props = $props();
 
 	let categoryForm = $state({
 		name: '',
@@ -54,8 +53,7 @@
 			const categoryData = {
 				name: categoryForm.name.trim(),
 				color: categoryForm.color,
-				icon: categoryForm.icon,
-				userId: userId
+				icon: categoryForm.icon
 			};
 
 			await createCategory(categoryData);

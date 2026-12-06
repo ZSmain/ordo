@@ -7,11 +7,10 @@
 	interface Props {
 		activities: TrackerActivityRow[];
 		onActivitySelect?: (activityId: number, categoryName: string, activityName: string) => void;
-		userId?: string;
 		currentActivityId?: number | null;
 	}
 
-	let { activities, onActivitySelect, userId, currentActivityId }: Props = $props();
+	let { activities, onActivitySelect, currentActivityId }: Props = $props();
 
 	let searchQuery = $state('');
 
@@ -54,7 +53,7 @@
 		</div>
 
 		<div class="relative px-1">
-			<Search class="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+			<Search class="absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 			<Input
 				type="text"
 				placeholder="Search activities... (Esc to clear)"
@@ -66,7 +65,7 @@
 				<button
 					type="button"
 					onclick={clearSearch}
-					class="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+					class="absolute inset-e-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 					aria-label="Clear search"
 				>
 					<X class="h-4 w-4" />
@@ -97,7 +96,6 @@
 						categoryColor={item.categoryColor}
 						categoryName={item.categoryName}
 						{onActivitySelect}
-						{userId}
 						{currentActivityId}
 					/>
 				{/each}

@@ -7,6 +7,7 @@ import {
 	type GoalHistoryEntry,
 	type GoalValues
 } from '#lib/goals/index.js';
+import { chunkIds } from '#lib/server/activity-catalog.js';
 import { goalHistory } from '#lib/server/db/schema.js';
 import type { ActivityGoalState } from '#lib/tracker/dtos.js';
 import { and, eq, inArray } from 'drizzle-orm';
@@ -63,7 +64,7 @@ function toDisplayGoals(entries: GoalHistoryEntry[], now: Date): DisplayGoals {
 		return { current, pending: null, effectiveDate: null };
 	}
 	const pending = normalizeGoalValues(tomorrowEntry);
-	// A pending row identical to today is not a change (scheduleGoalChange
+	// A pending row identical to today is not a change (scheduleGoalChangeOnExecutor
 	// deletes such rows, but guard here for legacy data).
 	if (goalsEqual(pending, current ?? EMPTY_GOALS)) {
 		return { current, pending: null, effectiveDate: null };
@@ -71,18 +72,13 @@ function toDisplayGoals(entries: GoalHistoryEntry[], now: Date): DisplayGoals {
 	return { current, pending, effectiveDate: tomorrow };
 }
 
-const D1_IN_LIMIT = 90;
-
 async function fetchGoalRows(
 	executor: DbExecutor,
 	activityIds: number[]
 ): Promise<GoalHistoryRow[]> {
 	if (activityIds.length === 0) return [];
 
-	const chunks: number[][] = [];
-	for (let i = 0; i < activityIds.length; i += D1_IN_LIMIT) {
-		chunks.push(activityIds.slice(i, i + D1_IN_LIMIT));
-	}
+	const chunks = chunkIds(activityIds);
 
 	const rowsByChunk = await Promise.all(
 		chunks.map((chunk) =>
@@ -202,18 +198,6 @@ async function applyGoalChange(
  * - Values matching tomorrow's baseline delete any pending row (revert).
  * - Otherwise a single tomorrow row is upserted.
  * Resolves to the activity's display goals after the change.
- */
-export async function scheduleGoalChange(
-	db: AppDb,
-	activityId: number,
-	goals: GoalChangeInput,
-	now = new Date()
-): Promise<DisplayGoals> {
-	return await applyGoalChange(db, activityId, goals, now);
-}
-
-/**
- * Same as scheduleGoalChange, but runs on an existing executor.
  */
 export async function scheduleGoalChangeOnExecutor(
 	executor: DbExecutor,

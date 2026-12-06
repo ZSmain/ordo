@@ -5,25 +5,18 @@
 
 	interface Props {
 		open: boolean;
-		userId: string;
 		selectedDate: CalendarDate;
 		onOpenChange: (open: boolean) => void;
 		onSessionCreated: () => void;
 	}
 
-	let {
-		open = $bindable(),
-		userId,
-		selectedDate,
-		onOpenChange,
-		onSessionCreated
-	}: Props = $props();
+	let { open = $bindable(), selectedDate, onOpenChange, onSessionCreated }: Props = $props();
 </script>
 
 <Drawer.Root {open} {onOpenChange}>
 	{#if open}
 		<Drawer.Content class="flex h-[80vh] flex-col">
-			<AddSessionDrawerContent {userId} {selectedDate} {onOpenChange} {onSessionCreated} />
+			<AddSessionDrawerContent {selectedDate} {onOpenChange} {onSessionCreated} />
 		</Drawer.Content>
 	{/if}
 </Drawer.Root>

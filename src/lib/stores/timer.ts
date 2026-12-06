@@ -61,10 +61,6 @@ function createTimerStore() {
 
 		stopTimer: () => {
 			timerPersistedState.current = defaultTimerState;
-		},
-
-		reset: () => {
-			timerPersistedState.current = defaultTimerState;
 		}
 	};
 }

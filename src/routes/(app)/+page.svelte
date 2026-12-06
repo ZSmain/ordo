@@ -170,7 +170,6 @@
 					onSelectedCategoryIdsChange={handleCategorySelectionChange}
 					loading={categoriesQuery?.loading || false}
 					error={categoriesQuery?.error}
-					userId={user?.id || ''}
 				/>
 			{/if}
 
@@ -184,7 +183,6 @@
 						<ActivityList
 							activities={selectedActivities}
 							onActivitySelect={handleActivitySelect}
-							userId={user?.id || ''}
 							currentActivityId={timerStore.current.activityId}
 						/>
 					{/if}
@@ -192,7 +190,6 @@
 					<FavoriteActivities
 						activities={favoriteActivities}
 						onActivitySelect={handleActivitySelect}
-						userId={user?.id || ''}
 						currentActivityId={timerStore.current.activityId}
 					/>
 				{:else if selectionStore.current.selectedCategoryIds.length === 0}
@@ -225,7 +222,6 @@
 									categoryColor={item.categoryColor}
 									categoryName={item.categoryName}
 									onActivitySelect={handleActivitySelect}
-									userId={user?.id || ''}
 									currentActivityId={timerStore.current.activityId}
 								/>
 							{/each}
@@ -237,17 +233,15 @@
 	{/if}
 </ScrollArea>
 
-<FloatingAddButton userId={user?.id || ''} />
+<FloatingAddButton />
 
 <CreateCategory
 	bind:open={showCreateCategory}
-	userId={user?.id || ''}
 	onCategoryCreated={() => (showCreateCategory = false)}
 />
 
 <CreateActivity
 	bind:open={showCreateActivity}
-	userId={user?.id || ''}
 	onActivityCreated={() => (showCreateActivity = false)}
 />
 

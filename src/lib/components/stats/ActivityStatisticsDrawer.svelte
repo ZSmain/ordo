@@ -4,6 +4,7 @@
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
+	import { toDateKey } from '#lib/goals/index.js';
 	import { formatDuration } from '#lib/time/index.js';
 	import { Calendar, ChartBar, ChevronDown, Timer } from '@lucide/svelte';
 	import { scaleBand, scaleQuantize } from 'd3-scale';
@@ -103,8 +104,8 @@
 	});
 	const currentCalendarYear = $derived(todayUtc.getUTCFullYear());
 	const calendarYearStart = $derived(new Date(Date.UTC(currentCalendarYear, 0, 1)));
-	const calendarYearStartKey = $derived(formatDate(calendarYearStart));
-	const calendarYearTodayKey = $derived(formatDate(todayUtc));
+	const calendarYearStartKey = $derived(toDateKey(calendarYearStart));
+	const calendarYearTodayKey = $derived(toDateKey(todayUtc));
 	const calendarCellSize = 14;
 	const calendarCellGap = 3;
 	const calendarActiveColorRange = [
@@ -135,15 +136,15 @@
 			case 'year': {
 				const startOfYear = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
 				return {
-					startDate: formatDate(startOfYear),
-					endDate: formatDate(today)
+					startDate: toDateKey(startOfYear),
+					endDate: toDateKey(today)
 				};
 			}
 			case 'month': {
 				const startOfMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
 				return {
-					startDate: formatDate(startOfMonth),
-					endDate: formatDate(today)
+					startDate: toDateKey(startOfMonth),
+					endDate: toDateKey(today)
 				};
 			}
 			case 'week': {
@@ -153,8 +154,8 @@
 					Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - daysToSubtract)
 				);
 				return {
-					startDate: formatDate(startOfWeek),
-					endDate: formatDate(today)
+					startDate: toDateKey(startOfWeek),
+					endDate: toDateKey(today)
 				};
 			}
 			case 'last7': {
@@ -162,21 +163,14 @@
 					Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 6)
 				);
 				return {
-					startDate: formatDate(sevenDaysAgo),
-					endDate: formatDate(today)
+					startDate: toDateKey(sevenDaysAgo),
+					endDate: toDateKey(today)
 				};
 			}
 			case 'all':
 			default:
 				return {};
 		}
-	}
-
-	function formatDate(date: Date): string {
-		const year = date.getUTCFullYear();
-		const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-		const day = String(date.getUTCDate()).padStart(2, '0');
-		return `${year}-${month}-${day}`;
 	}
 
 	function getWeekOffset(start: Date, end: Date): number {
@@ -196,11 +190,6 @@
 
 	function endOfUtcWeek(date: Date): Date {
 		return addUtcDays(startOfUtcWeek(date), 6);
-	}
-
-	function getMonthKey(date: Date): string {
-		const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-		return `${date.getUTCFullYear()}-${month}`;
 	}
 
 	function formatCalendarMonthLabel(date: Date): string {
@@ -405,7 +394,7 @@
 
 		const visibleStart = calendarVisibleStart ?? calendarYearStart;
 		const durationByDate = new Map(
-			calendarChartData.map((entry) => [formatDate(entry.date), entry.duration])
+			calendarChartData.map((entry) => [toDateKey(entry.date), entry.duration])
 		);
 		const sections: CalendarHeatmapMonth[] = [];
 
@@ -435,7 +424,7 @@
 				day.getTime() <= visibleMonthEnd.getTime();
 				day = addUtcDays(day, 1)
 			) {
-				const key = formatDate(day);
+				const key = toDateKey(day);
 				const duration = durationByDate.get(key) ?? 0;
 				const goalHit = key in calendarGoalHits ? calendarGoalHits[key] : null;
 
@@ -454,7 +443,7 @@
 			}
 
 			sections.push({
-				key: getMonthKey(monthStart),
+				key: toDateKey(monthStart).slice(0, 7),
 				label: formatCalendarMonthLabel(monthStart),
 				weekCount: getWeekOffset(gridStart, gridEnd) + 1,
 				cells
@@ -605,7 +594,7 @@
 																		>
 																			{#if cell.goalHit !== null}
 																				<span
-																					class="pointer-events-none absolute -end-0.5 -top-0.5 block h-1.5 w-1.5 rounded-full ring-1 ring-background {cell.goalHit
+																					class="pointer-events-none absolute -inset-e-0.5 -top-0.5 block h-1.5 w-1.5 rounded-full ring-1 ring-background {cell.goalHit
 																						? 'bg-emerald-500'
 																						: 'bg-rose-500'}"
 																					aria-hidden="true"

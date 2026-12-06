@@ -5,6 +5,7 @@
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
+	import { toDateKey } from '#lib/stats/period.js';
 	import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
 	import { CalendarIcon, ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
 	import { formatDuration } from '#lib/time/index.js';
@@ -18,7 +19,7 @@
 
 	const sessionsQuery = $derived.by(() => {
 		if (!data.user) return null;
-		const dateStr = formatDateForAPI(selectedDateValue);
+		const dateStr = toDateKey(selectedDateValue);
 		return getSessionsForDate({ date: dateStr });
 	});
 
@@ -47,13 +48,6 @@
 				day: 'numeric'
 			});
 		}
-	}
-
-	function formatDateForAPI(dateValue: CalendarDate) {
-		const year = dateValue.year;
-		const month = String(dateValue.month).padStart(2, '0');
-		const day = String(dateValue.day).padStart(2, '0');
-		return `${year}-${month}-${day}`;
 	}
 
 	function goToPreviousDay() {
@@ -183,7 +177,7 @@
 		</div>
 
 		<div
-			class="pointer-events-none absolute end-6 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50"
+			class="pointer-events-none absolute inset-e-6 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50"
 		>
 			<div class="pointer-events-auto">
 				<Button
@@ -202,7 +196,6 @@
 {#if data.user}
 	<AddSessionDrawer
 		bind:open={addSessionOpen}
-		userId={data.user.id}
 		selectedDate={selectedDateValue}
 		onOpenChange={(open) => (addSessionOpen = open)}
 		onSessionCreated={handleSessionUpdated}

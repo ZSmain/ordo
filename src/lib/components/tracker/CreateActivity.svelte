@@ -22,10 +22,9 @@
 		open: boolean;
 		onOpenChange?: (open: boolean) => void;
 		onActivityCreated?: () => void;
-		userId: string;
 	}
 
-	let { open = $bindable(), onOpenChange, onActivityCreated, userId }: Props = $props();
+	let { open = $bindable(), onOpenChange, onActivityCreated }: Props = $props();
 
 	let activityForm = $state({
 		name: '',
@@ -48,7 +47,6 @@
 		isPending = true;
 		try {
 			const activityData = {
-				userId,
 				name: activityForm.name.trim(),
 				icon: activityForm.icon,
 				...(activityForm.dailyGoal && { dailyGoal: activityForm.dailyGoal }),
