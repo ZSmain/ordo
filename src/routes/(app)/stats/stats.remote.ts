@@ -6,8 +6,7 @@ import {
 	monthBounds,
 	toDateKey,
 	todayDateKey,
-	weekBounds,
-	type PeriodGoalSummary
+	weekBounds
 } from '#lib/goals/index.js';
 import { requireOwnedActivity } from '#lib/server/access.js';
 import {
@@ -28,18 +27,6 @@ function getSessionRange(startDate: string, endDate: string) {
 	const end = new Date(`${endDate}T00:00:00.000Z`);
 	end.setUTCDate(end.getUTCDate() + 1);
 	return { start, end };
-}
-
-function periodSummaryPayload(summary: PeriodGoalSummary) {
-	return {
-		start: summary.start,
-		end: summary.end,
-		durationSeconds: summary.durationSeconds,
-		goalMinutes: summary.goalMinutes,
-		goalHit: summary.goalHit,
-		dailyHits: summary.dailyHits,
-		dailyGoalDays: summary.dailyGoalDays
-	};
 }
 
 export const getCategoryStats = query(
@@ -373,20 +360,6 @@ export const getActivityStatistics = query(
 				.all()
 		]);
 
-		const sessionsForGoals = sessions.map((session: (typeof sessions)[number]) => ({
-			startedAt: session.startedAt,
-			duration: session.duration,
-			isActive: false as const
-		}));
-
-		const goalSessions = goalSessionsForSummary.map(
-			(session: (typeof goalSessionsForSummary)[number]) => ({
-				startedAt: session.startedAt,
-				duration: session.duration,
-				isActive: false as const
-			})
-		);
-
 		const goalHitsStart =
 			startDate ?? (sessions[0] ? toDateKey(new Date(sessions[0].startedAt)) : today);
 		const goalHitsEnd = endDate ?? today;
@@ -394,16 +367,10 @@ export const getActivityStatistics = query(
 
 		const goalSummary = {
 			activeGoal: getActiveGoal(goalHistory, today),
-			week: periodSummaryPayload(evaluateWeek(goalHistory, goalSessions, today, today)),
-			month: periodSummaryPayload(evaluateMonth(goalHistory, goalSessions, today, today)),
+			week: evaluateWeek(goalHistory, goalSessionsForSummary, today, today),
+			month: evaluateMonth(goalHistory, goalSessionsForSummary, today, today),
 			/** dateKey → hit (true) / miss (false). Days without a daily goal are omitted. */
-			dailyGoalHits: dailyGoalHitsForRange(
-				goalHistory,
-				sessionsForGoals,
-				goalHitsStart,
-				goalHitsEnd,
-				today
-			)
+			dailyGoalHits: dailyGoalHitsForRange(goalHistory, sessions, goalHitsStart, goalHitsEnd, today)
 		};
 
 		if (sessions.length === 0) {
