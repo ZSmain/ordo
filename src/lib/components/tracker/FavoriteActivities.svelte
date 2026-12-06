@@ -5,11 +5,10 @@
 	interface Props {
 		activities: TrackerActivityRow[];
 		onActivitySelect?: (activityId: number, categoryName: string, activityName: string) => void;
-		userId?: string;
 		currentActivityId?: number | null;
 	}
 
-	let { activities, onActivitySelect, userId, currentActivityId }: Props = $props();
+	let { activities, onActivitySelect, currentActivityId }: Props = $props();
 
 	const allFavorites = $derived(activities.filter((item) => !item.activity.archived));
 </script>
@@ -30,7 +29,6 @@
 					categoryColor={item.categoryColor}
 					categoryName={item.categoryName}
 					{onActivitySelect}
-					{userId}
 					{currentActivityId}
 					showFavoriteStar={false}
 				/>

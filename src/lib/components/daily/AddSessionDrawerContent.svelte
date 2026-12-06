@@ -26,13 +26,12 @@
 	}
 
 	interface Props {
-		userId: string;
 		selectedDate: CalendarDate;
 		onOpenChange: (open: boolean) => void;
 		onSessionCreated: () => void;
 	}
 
-	let { userId, selectedDate, onOpenChange, onSessionCreated }: Props = $props();
+	let { selectedDate, onOpenChange, onSessionCreated }: Props = $props();
 
 	function getInitialSelectedDate() {
 		return selectedDate;
@@ -50,7 +49,7 @@
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 
-	const activitiesQuery = $derived(userId ? getActivitiesForUser() : null);
+	const activitiesQuery = $derived(getActivitiesForUser());
 
 	function calendarDateToJSDate(calendarDate: CalendarDate, timeStr: string): Date {
 		const [hours, minutes] = timeStr.split(':').map(Number);

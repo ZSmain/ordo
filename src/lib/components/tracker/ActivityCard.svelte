@@ -17,7 +17,6 @@
 		categoryColor: string;
 		categoryName: string;
 		onActivitySelect?: (activityId: number, categoryName: string, activityName: string) => void;
-		userId?: string;
 		currentActivityId?: number | null;
 		showFavoriteStar?: boolean;
 	}
@@ -27,7 +26,6 @@
 		categoryColor,
 		categoryName,
 		onActivitySelect,
-		userId = '',
 		currentActivityId,
 		showFavoriteStar = true
 	}: Props = $props();
@@ -63,7 +61,7 @@
 	}
 
 	async function handleToggleFavorite() {
-		if (!userId || isUpdatingFavorite) return;
+		if (isUpdatingFavorite) return;
 
 		isUpdatingFavorite = true;
 		const nextFavoriteState = !activity.favorite;
@@ -88,7 +86,7 @@
 	}
 
 	async function confirmArchive() {
-		if (!userId || isArchiving) return;
+		if (isArchiving) return;
 
 		isArchiving = true;
 		const wasArchived = activity.archived;
@@ -139,7 +137,7 @@
 	}
 
 	async function confirmDelete() {
-		if (!userId || isDeleting) return;
+		if (isDeleting) return;
 
 		isDeleting = true;
 		const activityName = activity.name;
@@ -166,7 +164,7 @@
 	<ContextMenu.Trigger>
 		<button
 			type="button"
-			class="relative flex w-full flex-col items-start gap-2 overflow-hidden rounded-xl border p-3 text-start transition-colors duration-200 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none {activity.archived
+			class="relative flex w-full flex-col items-start gap-2 overflow-hidden rounded-xl border p-3 text-start transition-colors duration-200 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none {activity.archived
 				? 'opacity-60'
 				: ''} {isRunning
 				? 'border-[color-mix(in_oklab,var(--primary)_55%,var(--border))] bg-[color-mix(in_oklab,var(--primary)_7%,var(--card))] ring-1 ring-[color-mix(in_oklab,var(--primary)_30%,transparent)]'

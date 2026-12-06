@@ -23,7 +23,6 @@
 		loading?: boolean;
 		error?: App.Error | null;
 		onSelectedCategoryIdsChange?: (categoryIds: string[]) => void;
-		userId?: string;
 	}
 
 	let {
@@ -34,8 +33,7 @@
 		onClearSelection,
 		loading = false,
 		error = null,
-		onSelectedCategoryIdsChange,
-		userId = ''
+		onSelectedCategoryIdsChange
 	}: Props = $props();
 
 	let editCategoryOpen = $state(false);
@@ -63,7 +61,7 @@
 	}
 
 	async function confirmDeleteCategory() {
-		if (!userId || !categoryToDelete || isDeleting) return;
+		if (!categoryToDelete || isDeleting) return;
 
 		isDeleting = true;
 		const categoryName = categoryToDelete.name;
@@ -169,7 +167,9 @@
 														>
 															<div class="flex min-w-0 items-center gap-1.5">
 																<span class="shrink-0 text-sm">{category.icon}</span>
-																<span class="max-w-full min-w-0 break-words">{category.name}</span>
+																<span class="max-w-full min-w-0 wrap-break-word">
+																	{category.name}
+																</span>
 															</div>
 														</ToggleGroupItem>
 													</ContextMenu.Trigger>

@@ -39,8 +39,8 @@ import { error } from '@sveltejs/kit';
 import { and, eq, inArray } from 'drizzle-orm';
 import * as v from 'valibot';
 
-const { ...insertCategoryEntries } = insertCategorySchema.entries;
-const { ...insertActivityEntries } = insertActivitySchema.entries;
+const insertCategoryEntries = v.omit(insertCategorySchema, ['userId']).entries;
+const insertActivityEntries = v.omit(insertActivitySchema, ['userId']).entries;
 const optionalGoalMinutes = activityGoalFieldsSchema.entries.dailyGoal;
 
 function sanitizeGoalMinutes(value: number | null | undefined): number | null {

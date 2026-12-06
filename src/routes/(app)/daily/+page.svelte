@@ -183,7 +183,7 @@
 		</div>
 
 		<div
-			class="pointer-events-none absolute end-6 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50"
+			class="pointer-events-none absolute inset-e-6 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50"
 		>
 			<div class="pointer-events-auto">
 				<Button
@@ -202,7 +202,6 @@
 {#if data.user}
 	<AddSessionDrawer
 		bind:open={addSessionOpen}
-		userId={data.user.id}
 		selectedDate={selectedDateValue}
 		onOpenChange={(open) => (addSessionOpen = open)}
 		onSessionCreated={handleSessionUpdated}
