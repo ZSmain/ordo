@@ -7,6 +7,7 @@ import {
 	getCategoriesWithActivities
 } from '#lib/api/data.remote.js';
 import { DEFAULT_ACTIVITY_EMOJI, DEFAULT_CATEGORY_EMOJI } from '#lib/constants/emojis.js';
+import { toDateKey } from '#lib/goals/index.js';
 import { getCategoriesForActivityIds } from '#lib/server/activity-catalog.js';
 import {
 	formatCsv,
@@ -80,7 +81,7 @@ export const exportSessionsCsv = query(async () => {
 	);
 
 	return {
-		filename: `ordo-sessions-${new Date().toISOString().split('T')[0]}.csv`,
+		filename: `ordo-sessions-${toDateKey(new Date())}.csv`,
 		csv
 	};
 });

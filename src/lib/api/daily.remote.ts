@@ -1,3 +1,4 @@
+import { toDateKey } from '#lib/goals/index.js';
 import { requireOwnedSession } from '#lib/server/access.js';
 import {
 	getCategoriesForActivityIds,
@@ -65,7 +66,7 @@ export const createManualSession = command(
 			notes: notes || null
 		});
 
-		const sessionDateStr = newSession.startedAt.toISOString().split('T')[0];
+		const sessionDateStr = toDateKey(newSession.startedAt);
 		await getSessionsForDate({ date: sessionDateStr }).refresh();
 
 		return toManualSessionDto(newSession);
@@ -164,8 +165,8 @@ export const updateSession = command(
 			notes: notes || null
 		});
 
-		const startDateStr = startDate.toISOString().split('T')[0];
-		const endDateStr = endDate.toISOString().split('T')[0];
+		const startDateStr = toDateKey(startDate);
+		const endDateStr = toDateKey(endDate);
 
 		await getSessionsForDate({ date: startDateStr }).refresh();
 
@@ -187,7 +188,7 @@ export const deleteSession = command(
 
 		const existingSession = await requireOwnedSession(db, userId, sessionId);
 
-		const sessionDate = existingSession.startedAt.toISOString().split('T')[0];
+		const sessionDate = toDateKey(existingSession.startedAt);
 
 		await db.delete(timeSession).where(eq(timeSession.id, sessionId));
 

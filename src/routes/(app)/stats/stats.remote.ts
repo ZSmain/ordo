@@ -433,10 +433,7 @@ export const getActivityStatistics = query(
 
 			switch (granularity) {
 				case 'daily': {
-					const year = date.getUTCFullYear();
-					const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-					const day = String(date.getUTCDate()).padStart(2, '0');
-					key = `${year}-${month}-${day}`;
+					key = toDateKey(date);
 					sortKey = key;
 					label = date.toLocaleDateString('en-US', {
 						month: 'short',
@@ -463,9 +460,7 @@ export const getActivityStatistics = query(
 					break;
 				}
 				case 'monthly': {
-					const year = date.getUTCFullYear();
-					const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-					key = `${year}-${month}`;
+					key = toDateKey(date).slice(0, 7);
 					sortKey = key;
 					label = date.toLocaleDateString('en-US', {
 						month: 'short',
