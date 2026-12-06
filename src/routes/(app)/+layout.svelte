@@ -23,9 +23,7 @@
 		class="hidden h-full w-18 shrink-0 flex-col items-center justify-between border-e border-border bg-card py-6 md:flex lg:hidden"
 	>
 		<div class="flex flex-col items-center gap-6">
-			<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-				<Timer class="h-5 w-5" />
-			</div>
+			<img src="/android-chrome-192x192.png" alt="Ordo" class="h-10 w-10 rounded-xl object-cover" />
 
 			<div class="flex flex-col items-center gap-3">
 				{#each links.slice(0, -1) as { href, icon: Icon, label, path } (path)}
@@ -75,9 +73,11 @@
 	>
 		<div class="flex flex-col gap-8">
 			<div class="flex items-center gap-2.5 px-2">
-				<div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-					<Timer class="h-5 w-5" />
-				</div>
+				<img
+					src="/android-chrome-192x192.png"
+					alt=""
+					class="h-9 w-9 shrink-0 rounded-lg object-cover"
+				/>
 				<span class="font-heading text-lg font-bold tracking-tight text-foreground">Ordo</span>
 			</div>
 
