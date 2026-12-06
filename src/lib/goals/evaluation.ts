@@ -73,12 +73,6 @@ export function createActiveGoalLookup(
 	};
 }
 
-/** Latest history entry (by startDate), including future-dated pending goals. */
-export function getLatestGoalEntry(history: readonly GoalHistoryEntry[]): GoalHistoryEntry | null {
-	if (history.length === 0) return null;
-	return history.reduce((latest, entry) => (entry.startDate > latest.startDate ? entry : latest));
-}
-
 function sessionDateKey(session: SessionForGoals): string {
 	const startedAt =
 		typeof session.startedAt === 'string' ? new Date(session.startedAt) : session.startedAt;
@@ -102,63 +96,12 @@ export function durationByDate(sessions: readonly SessionForGoals[]): Map<string
 	return map;
 }
 
-export function sumDurationOnDate(sessions: readonly SessionForGoals[], dateKey: string): number {
-	let total = 0;
-	for (const session of sessions) {
-		if (!isCountableSession(session)) continue;
-		if (sessionDateKey(session) !== dateKey) continue;
-		total += session.duration ?? 0;
-	}
-	return total;
-}
-
-export function sumDurationInRange(
-	sessions: readonly SessionForGoals[],
-	start: string,
-	end: string
-): number {
-	let total = 0;
-	for (const session of sessions) {
-		if (!isCountableSession(session)) continue;
-		const key = sessionDateKey(session);
-		if (key < start || key > end) continue;
-		total += session.duration ?? 0;
-	}
-	return total;
-}
-
 export function isGoalHit(
 	durationSeconds: number,
 	goalMinutes: number | null | undefined
 ): boolean | null {
 	if (goalMinutes == null || goalMinutes <= 0) return null;
 	return durationSeconds >= goalMinutes * 60;
-}
-
-export const isDailyGoalHit = isGoalHit;
-
-export type DayGoalEvaluation = {
-	dateKey: string;
-	durationSeconds: number;
-	dailyGoalMinutes: number | null;
-	goalHit: boolean | null;
-};
-
-export function evaluateDay(
-	history: readonly GoalHistoryEntry[],
-	sessions: readonly SessionForGoals[],
-	dateKey: string
-): DayGoalEvaluation {
-	const active = getActiveGoal(history, dateKey);
-	const durationSeconds = sumDurationOnDate(sessions, dateKey);
-	const dailyGoalMinutes = active?.dailyGoal ?? null;
-
-	return {
-		dateKey,
-		durationSeconds,
-		dailyGoalMinutes,
-		goalHit: isGoalHit(durationSeconds, dailyGoalMinutes)
-	};
 }
 
 export type PeriodGoalSummary = {

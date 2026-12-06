@@ -72,10 +72,6 @@ function createSelectionStore() {
 			return selectionPersistedState.current;
 		},
 
-		set: (value: SelectionState) => {
-			selectionPersistedState.current = value;
-		},
-
 		setSelectedCategories: (selectedCategoryIds: string[]) => {
 			const current = selectionPersistedState.current;
 			const normalizedSelectedCategoryIds = [...new Set(selectedCategoryIds)];
