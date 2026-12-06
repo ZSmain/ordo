@@ -118,10 +118,10 @@ export const getSessionsForDate = query(
 			.all();
 
 		const categoriesByActivityId = await getCategoriesForActivityIds(db, [
-			...new Set(sessions.map((session: (typeof sessions)[number]) => session.activityId))
+			...new Set(sessions.map((session) => session.activityId))
 		]);
 
-		return sessions.map((session: (typeof sessions)[number]) => ({
+		return sessions.map((session) => ({
 			id: session.id,
 			startedAt: session.startedAt,
 			stoppedAt: session.stoppedAt,

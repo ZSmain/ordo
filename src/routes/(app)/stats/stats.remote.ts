@@ -63,7 +63,7 @@ export const getCategoryStats = query(
 			.all();
 
 		const categoriesByActivityId = await getCategoriesForActivityIds(db, [
-			...new Set(sessions.map((session: (typeof sessions)[number]) => session.activityId))
+			...new Set(sessions.map((session) => session.activityId))
 		]);
 
 		const categoryStatsMap = new Map<
@@ -78,7 +78,7 @@ export const getCategoryStats = query(
 			}
 		>();
 
-		sessions.forEach((session: (typeof sessions)[number]) => {
+		sessions.forEach((session) => {
 			const categoriesForActivity = categoriesByActivityId.get(session.activityId) ?? [];
 			const sessionCategories =
 				categoriesForActivity.length > 0
@@ -151,12 +151,10 @@ export const getActivityStats = query(
 			.orderBy(sql`totalDuration DESC`)
 			.all();
 
-		const activityIds = activityStats.map(
-			(stat: (typeof activityStats)[number]) => stat.activityId
-		);
+		const activityIds = activityStats.map((stat) => stat.activityId);
 		const categoriesByActivityId = await getCategoriesForActivityIds(db, activityIds);
 
-		return activityStats.map((stat: (typeof activityStats)[number]) => {
+		return activityStats.map((stat) => {
 			const categories = categoriesByActivityId.get(stat.activityId) ?? [];
 
 			return {
