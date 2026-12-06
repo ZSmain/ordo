@@ -595,8 +595,8 @@
 																			{#if cell.goalHit !== null}
 																				<span
 																					class="pointer-events-none absolute -inset-e-0.5 -top-0.5 block h-1.5 w-1.5 rounded-full ring-1 ring-background {cell.goalHit
-																						? 'bg-emerald-500'
-																						: 'bg-rose-500'}"
+																						? 'bg-primary'
+																						: 'bg-destructive'}"
 																					aria-hidden="true"
 																				></span>
 																			{/if}
@@ -621,11 +621,11 @@
 												class="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
 											>
 												<span class="inline-flex items-center gap-1.5">
-													<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+													<span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
 													Goal hit
 												</span>
 												<span class="inline-flex items-center gap-1.5">
-													<span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+													<span class="h-1.5 w-1.5 rounded-full bg-destructive"></span>
 													Goal miss
 												</span>
 											</div>
@@ -650,8 +650,8 @@
 														<span
 															class="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase {calendarGoalSummary
 																.week.goalHit
-																? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-																: 'bg-rose-500/15 text-rose-700 dark:text-rose-400'}"
+																? 'bg-primary/15 text-primary'
+																: 'bg-destructive/15 text-destructive'}"
 														>
 															{calendarGoalSummary.week.goalHit ? 'Hit' : 'Miss'}
 														</span>
@@ -677,8 +677,8 @@
 														<span
 															class="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase {calendarGoalSummary
 																.month.goalHit
-																? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-																: 'bg-rose-500/15 text-rose-700 dark:text-rose-400'}"
+																? 'bg-primary/15 text-primary'
+																: 'bg-destructive/15 text-destructive'}"
 														>
 															{calendarGoalSummary.month.goalHit ? 'Hit' : 'Miss'}
 														</span>
@@ -798,9 +798,9 @@
 										<div class="grid grid-cols-2 gap-3">
 											<div class="flex items-center gap-3">
 												<div
-													class="flex h-9 w-9 items-center justify-center rounded-lg bg-green-500/10"
+													class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10"
 												>
-													<Timer class="h-4 w-4 text-green-600" />
+													<Timer class="h-4 w-4 text-primary" />
 												</div>
 												<div>
 													<p class="text-sm font-medium">
@@ -810,10 +810,8 @@
 												</div>
 											</div>
 											<div class="flex items-center gap-3">
-												<div
-													class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10"
-												>
-													<Timer class="h-4 w-4 text-blue-600" />
+												<div class="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
+													<Timer class="h-4 w-4 text-muted-foreground" />
 												</div>
 												<div>
 													<p class="text-sm font-medium">

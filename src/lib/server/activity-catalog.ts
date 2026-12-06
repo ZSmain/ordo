@@ -1,3 +1,4 @@
+import { UNCATEGORIZED_CATEGORY_COLOR } from '#lib/constants/category-colors.js';
 import { activityCategory, category } from '#lib/server/db/schema.js';
 import type { CategoryDto } from '#lib/tracker/dtos.js';
 import { eq, inArray } from 'drizzle-orm';
@@ -16,7 +17,7 @@ export type CategoryWithActivities<TActivity extends { categories: ActivityCateg
 export const UNCATEGORIZED_ACTIVITY_CATEGORY: ActivityCategoryDetails = {
 	id: 0,
 	name: 'Uncategorized',
-	color: '#6B7280',
+	color: UNCATEGORIZED_CATEGORY_COLOR,
 	icon: '📂'
 };
 

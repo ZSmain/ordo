@@ -25,8 +25,7 @@ import {
 } from '#lib/server/db/schema.js';
 import { getRemoteContext } from '#lib/server/remote-context.js';
 import { getSessionsForDate } from '#lib/api/daily.remote.js';
-
-const DEFAULT_CATEGORY_COLOR = '#3B82F6';
+import { DEFAULT_CATEGORY_COLOR } from '#lib/constants/category-colors.js';
 
 export const exportSessionsCsv = query(async () => {
 	const { db, user } = getRemoteContext();

@@ -1,3 +1,4 @@
+import { UNCATEGORIZED_CATEGORY_COLOR } from '#lib/constants/category-colors.js';
 import type { SelectionState } from '#lib/stores/selection.js';
 import type { ActivityDto, CategoryDto, CategoryWithActivitiesDto } from './dtos.js';
 
@@ -20,7 +21,7 @@ export interface TrackerActivityRow<TActivity extends TrackerActivity = TrackerA
 const UNCATEGORIZED_TRACKER_CATEGORY: TrackerActivityCategory = {
 	id: 0,
 	name: 'Uncategorized',
-	color: '#6B7280',
+	color: UNCATEGORIZED_CATEGORY_COLOR,
 	icon: '📂'
 };
 

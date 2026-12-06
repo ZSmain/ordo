@@ -181,9 +181,8 @@
 
 	function getDurationColor(duration: number | null): string {
 		if (!duration || duration <= 0) return 'text-muted-foreground';
-		if (duration < 300) return 'text-orange-600';
-		if (duration < 3600) return 'text-blue-600';
-		return 'text-green-600';
+		if (duration < 300) return 'text-destructive';
+		return 'text-foreground';
 	}
 </script>
 

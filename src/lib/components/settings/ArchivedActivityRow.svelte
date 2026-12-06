@@ -75,7 +75,7 @@
 			<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
 				<span class="truncate text-sm font-medium text-foreground">{activity.name}</span>
 				{#if activity.favorite}
-					<Star class="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
+					<Star class="size-3.5 shrink-0 fill-primary text-primary" aria-hidden="true" />
 				{/if}
 				{#if updatedAtLabel}
 					<span class="text-xs text-muted-foreground">· {updatedAtLabel}</span>

@@ -159,9 +159,8 @@
 
 	function getDurationColor(duration: number | null): string {
 		if (!duration || duration <= 0) return 'text-muted-foreground';
-		if (duration < 300) return 'text-orange-600 dark:text-orange-400';
-		if (duration < 3600) return 'text-blue-600 dark:text-blue-400';
-		return 'text-green-600 dark:text-green-400';
+		if (duration < 300) return 'text-destructive';
+		return 'text-foreground';
 	}
 
 	let selectedActivity = $derived.by(() => {

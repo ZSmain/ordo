@@ -13,6 +13,7 @@
 	} from '#lib/components/ui/drawer/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { CATEGORY_COLORS, DEFAULT_CATEGORY_COLOR } from '#lib/constants/category-colors.js';
 	import type { CategoryDto } from '#lib/tracker/dtos.js';
 	import { toast } from 'svelte-sonner';
 
@@ -27,24 +28,13 @@
 
 	let categoryForm = $state({
 		name: '',
-		color: '#3B82F6',
+		color: DEFAULT_CATEGORY_COLOR,
 		icon: '📁'
 	});
 
 	let isPending = $state(false);
 
-	const colors = [
-		{ hex: '#3B82F6', name: 'blue' },
-		{ hex: '#EF4444', name: 'red' },
-		{ hex: '#10B981', name: 'green' },
-		{ hex: '#F59E0B', name: 'yellow' },
-		{ hex: '#8B5CF6', name: 'purple' },
-		{ hex: '#F97316', name: 'orange' },
-		{ hex: '#06B6D4', name: 'cyan' },
-		{ hex: '#84CC16', name: 'lime' },
-		{ hex: '#EC4899', name: 'pink' },
-		{ hex: '#6B7280', name: 'gray' }
-	];
+	const colors = CATEGORY_COLORS;
 
 	$effect(() => {
 		if (category) {
