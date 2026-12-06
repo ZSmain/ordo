@@ -20,26 +20,15 @@ if (!runtimeCrypto?.subtle) {
 const cryptoSource = runtimeCrypto;
 const subtle = cryptoSource.subtle;
 
-const iterations = (() => {
-	const raw = PASSWORD_HASH_ITERATIONS;
-	if (!raw) return DEFAULT_ITERATIONS;
+function parsePositiveEnvInt(raw: string | undefined, fallback: number): number {
+	if (!raw) return fallback;
 	const parsed = Number.parseInt(raw, 10);
-	return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_ITERATIONS;
-})();
+	return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
 
-const keyLength = (() => {
-	const raw = PASSWORD_HASH_KEY_LENGTH;
-	if (!raw) return DEFAULT_KEY_LENGTH;
-	const parsed = Number.parseInt(raw, 10);
-	return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_KEY_LENGTH;
-})();
-
-const saltLength = (() => {
-	const raw = PASSWORD_HASH_SALT_LENGTH;
-	if (!raw) return DEFAULT_SALT_LENGTH;
-	const parsed = Number.parseInt(raw, 10);
-	return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_SALT_LENGTH;
-})();
+const iterations = parsePositiveEnvInt(PASSWORD_HASH_ITERATIONS, DEFAULT_ITERATIONS);
+const keyLength = parsePositiveEnvInt(PASSWORD_HASH_KEY_LENGTH, DEFAULT_KEY_LENGTH);
+const saltLength = parsePositiveEnvInt(PASSWORD_HASH_SALT_LENGTH, DEFAULT_SALT_LENGTH);
 
 const VERSION = 'pbkdf2-sha256';
 
