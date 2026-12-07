@@ -1,3 +1,4 @@
+import type { BetterAuth } from '#lib/auth.js';
 import * as v from 'valibot';
 
 type ValidationIssues = Parameters<typeof v.flatten>[0];
@@ -14,12 +15,16 @@ export function flattenValidation(
 	};
 }
 
-export function getSafeRedirectTo(redirectTo: string | null | undefined, fallback = '/') {
-	if (!redirectTo || !redirectTo.startsWith('/') || redirectTo.startsWith('//')) {
-		return fallback;
-	}
+export async function getSafeRedirectTo(
+	auth: BetterAuth,
+	redirectTo: string | null | undefined,
+	fallback = '/'
+) {
+	const context = await auth.$context;
 
-	return redirectTo;
+	return redirectTo && context.isTrustedOrigin(redirectTo, { allowRelativePaths: true })
+		? redirectTo
+		: fallback;
 }
 
 export function readFormString(formData: FormData, key: string) {
@@ -28,42 +33,6 @@ export function readFormString(formData: FormData, key: string) {
 
 export function getAuthErrorMessage(error: unknown, fallback: string) {
 	return error instanceof Error && error.message ? error.message : fallback;
-}
-
-export function isRedirectLike(error: unknown): error is { status: number; location: string } {
-	return !!error && typeof error === 'object' && 'status' in error && 'location' in error;
-}
-
-export async function resolveSocialRedirectUrl(result: unknown) {
-	if (result instanceof Response) {
-		const location = result.headers.get('location');
-
-		if (location) {
-			return location;
-		}
-
-		const contentType = result.headers.get('content-type') ?? '';
-		if (contentType.includes('application/json')) {
-			try {
-				const data = (await result.json()) as Record<string, unknown>;
-				const url = data.location ?? data.url;
-				return typeof url === 'string' ? url : null;
-			} catch {
-				return null;
-			}
-		}
-
-		return null;
-	}
-
-	if (result && typeof result === 'object') {
-		const data = result as Record<string, unknown>;
-		const url = data.location ?? data.url;
-
-		return typeof url === 'string' ? url : null;
-	}
-
-	return null;
 }
 
 export function isMissingSessionError(error: unknown) {

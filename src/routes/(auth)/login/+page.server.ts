@@ -3,9 +3,7 @@ import {
 	flattenValidation,
 	getAuthErrorMessage,
 	getSafeRedirectTo,
-	isRedirectLike,
-	readFormString,
-	resolveSocialRedirectUrl
+	readFormString
 } from '#lib/server/auth-actions.js';
 import { fail, redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
@@ -17,7 +15,7 @@ export const actions: Actions = {
 		const values = {
 			email: readFormString(formData, 'email'),
 			password: readFormString(formData, 'password'),
-			redirectTo: getSafeRedirectTo(readFormString(formData, 'redirectTo'), '/')
+			redirectTo: await getSafeRedirectTo(event.locals.auth, readFormString(formData, 'redirectTo'))
 		};
 
 		const result = v.safeParse(loginSchema, values);
@@ -43,10 +41,6 @@ export const actions: Actions = {
 				headers: event.request.headers
 			});
 		} catch (error) {
-			if (isRedirectLike(error)) {
-				throw error;
-			}
-
 			return fail(400, {
 				action: 'signInEmail',
 				message: getAuthErrorMessage(error, 'Login failed'),
@@ -63,7 +57,7 @@ export const actions: Actions = {
 		const formData = await event.request.formData();
 		const values = {
 			provider: readFormString(formData, 'provider') || 'google',
-			redirectTo: getSafeRedirectTo(readFormString(formData, 'redirectTo'), '/')
+			redirectTo: await getSafeRedirectTo(event.locals.auth, readFormString(formData, 'redirectTo'))
 		};
 
 		const result = v.safeParse(googleSignInSchema, {
@@ -81,6 +75,8 @@ export const actions: Actions = {
 			});
 		}
 
+		let redirectUrl: string | undefined;
+
 		try {
 			const socialResult = await event.locals.auth.api.signInSocial({
 				body: {
@@ -90,23 +86,8 @@ export const actions: Actions = {
 				headers: event.request.headers
 			});
 
-			const redirectUrl = await resolveSocialRedirectUrl(socialResult);
-			if (!redirectUrl) {
-				return fail(400, {
-					action: 'signInSocial',
-					message: 'Google sign-in failed',
-					values: {
-						redirectTo: values.redirectTo
-					}
-				});
-			}
-
-			throw redirect(303, redirectUrl);
+			redirectUrl = socialResult.url;
 		} catch (error) {
-			if (isRedirectLike(error)) {
-				throw error;
-			}
-
 			return fail(400, {
 				action: 'signInSocial',
 				message: getAuthErrorMessage(error, 'Google sign-in failed'),
@@ -115,5 +96,17 @@ export const actions: Actions = {
 				}
 			});
 		}
+
+		if (!redirectUrl) {
+			return fail(400, {
+				action: 'signInSocial',
+				message: 'Google sign-in failed',
+				values: {
+					redirectTo: values.redirectTo
+				}
+			});
+		}
+
+		throw redirect(303, redirectUrl);
 	}
 };
