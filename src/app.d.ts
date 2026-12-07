@@ -1,17 +1,12 @@
+import type { BetterAuth } from '#lib/auth.js';
+import type { User } from 'better-auth';
+
 declare global {
 	namespace App {
 		interface Locals {
 			db: DrizzleClient;
 			auth: BetterAuth;
-			user?: {
-				id: string;
-				email: string;
-				name: string;
-				emailVerified: boolean;
-				image?: string | null;
-				createdAt: Date;
-				updatedAt: Date;
-			};
+			user?: User;
 		}
 	}
 }
