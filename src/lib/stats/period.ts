@@ -1,4 +1,5 @@
 import { endOfDateKey, formatDateKey, startOfDateKey } from '#lib/goals/index.js';
+import { calendarDateToJSDate, formatLongDate, formatShortDate } from '#lib/time/index.js';
 import { CalendarDate, getDayOfWeek } from '@internationalized/date';
 
 export type StatsPeriod = 'day' | 'week' | 'month' | 'year';
@@ -51,7 +52,7 @@ export function getDayRange(date: CalendarDate): { start: Date; end: Date } {
 }
 
 export function formatPeriodLabel(date: CalendarDate, period: StatsPeriod): string {
-	const jsDate = new Date(date.year, date.month - 1, date.day);
+	const jsDate = calendarDateToJSDate(date);
 	const todayDate = new Date();
 
 	switch (period) {
@@ -64,24 +65,17 @@ export function formatPeriodLabel(date: CalendarDate, period: StatsPeriod): stri
 			if (jsDate.toDateString() === yesterday.toDateString()) {
 				return 'Yesterday';
 			}
-			return jsDate.toLocaleDateString('en-US', {
-				weekday: 'long',
-				month: 'long',
-				day: 'numeric',
-				year: 'numeric'
-			});
+			return formatLongDate(date);
 		}
 		case 'week': {
 			const weekStart = getPeriodStart(date, 'week');
 			const weekEnd = getPeriodEnd(date, 'week');
-			const startJS = new Date(weekStart.year, weekStart.month - 1, weekStart.day);
-			const endJS = new Date(weekEnd.year, weekEnd.month - 1, weekEnd.day);
 
 			if (weekStart.year !== weekEnd.year) {
-				return `${startJS.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} - ${endJS.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+				return `${formatShortDate(weekStart)} - ${formatShortDate(weekEnd)}`;
 			}
 
-			return `${startJS.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${endJS.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+			return `${formatShortDate(weekStart, { includeYear: false })} - ${formatShortDate(weekEnd)}`;
 		}
 		case 'month':
 			return jsDate.toLocaleDateString('en-US', {

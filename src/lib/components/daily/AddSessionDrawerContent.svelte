@@ -10,7 +10,12 @@
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
 	import { ChevronDown, ChevronsUpDown, Clock, Plus } from '@lucide/svelte';
-	import { formatDuration } from '#lib/time/index.js';
+	import {
+		calendarDateToJSDate,
+		formatDuration,
+		formatShortDate,
+		jsDateToCalendarDate
+	} from '#lib/time/index.js';
 	import { toast } from 'svelte-sonner';
 
 	interface Activity {
@@ -51,19 +56,6 @@
 
 	const activitiesQuery = $derived(getActivitiesForUser());
 
-	function calendarDateToJSDate(calendarDate: CalendarDate, timeStr: string): Date {
-		const [hours, minutes] = timeStr.split(':').map(Number);
-		return new Date(
-			calendarDate.year,
-			calendarDate.month - 1,
-			calendarDate.day,
-			hours,
-			minutes,
-			0,
-			0
-		);
-	}
-
 	function adjustTime(field: 'start' | 'end', minutes: number) {
 		const currentDateValue = field === 'start' ? startDateValue : endDateValue;
 		const currentTimeStr = field === 'start' ? startTime : endTime;
@@ -73,11 +65,7 @@
 		const currentDateTime = calendarDateToJSDate(currentDateValue, currentTimeStr);
 		currentDateTime.setMinutes(currentDateTime.getMinutes() + minutes);
 
-		const newCalendarDate = new CalendarDate(
-			currentDateTime.getFullYear(),
-			currentDateTime.getMonth() + 1,
-			currentDateTime.getDate()
-		);
+		const newCalendarDate = jsDateToCalendarDate(currentDateTime);
 		const newTimeStr = currentDateTime.toTimeString().slice(0, 5);
 
 		if (field === 'start') {
@@ -282,9 +270,7 @@
 					<Popover.Root bind:open={startPopoverOpen}>
 						<Popover.Trigger>
 							<Button variant="outline" class="justify-between font-normal" disabled={loading}>
-								{startDateValue
-									? startDateValue.toDate(getLocalTimeZone()).toLocaleDateString()
-									: 'Select date'}
+								{startDateValue ? formatShortDate(startDateValue) : 'Select date'}
 								<ChevronDown />
 							</Button>
 						</Popover.Trigger>
@@ -345,9 +331,7 @@
 					<Popover.Root bind:open={endPopoverOpen}>
 						<Popover.Trigger>
 							<Button variant="outline" class="justify-between font-normal" disabled={loading}>
-								{endDateValue
-									? endDateValue.toDate(getLocalTimeZone()).toLocaleDateString()
-									: 'Select date'}
+								{endDateValue ? formatShortDate(endDateValue) : 'Select date'}
 								<ChevronDown />
 							</Button>
 						</Popover.Trigger>

@@ -8,7 +8,7 @@
 	import { getDayRange } from '#lib/stats/period.js';
 	import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
 	import { CalendarIcon, ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
-	import { formatDuration } from '#lib/time/index.js';
+	import { formatDuration, formatLongDate } from '#lib/time/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -23,10 +23,6 @@
 		return getSessionsForDate({ start: start.toISOString(), end: end.toISOString() });
 	});
 
-	function dateValueToJSDate(dateValue: CalendarDate): Date {
-		return new Date(dateValue.year, dateValue.month - 1, dateValue.day);
-	}
-
 	function formatDisplayDate(dateValue: CalendarDate) {
 		const todayDate = today(getLocalTimeZone());
 
@@ -37,12 +33,7 @@
 		} else if (dateValue.compare(todayDate.add({ days: 1 })) === 0) {
 			return 'Tomorrow';
 		} else {
-			return dateValueToJSDate(dateValue).toLocaleDateString('en-US', {
-				weekday: 'long',
-				year: 'numeric',
-				month: 'long',
-				day: 'numeric'
-			});
+			return formatLongDate(dateValue);
 		}
 	}
 

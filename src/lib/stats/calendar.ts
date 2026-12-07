@@ -7,7 +7,7 @@ import {
 	toDateKey,
 	weekBounds
 } from '#lib/goals/index.js';
-import { formatDuration } from '#lib/time/index.js';
+import { formatDuration, formatShortDate } from '#lib/time/index.js';
 import { scaleQuantize } from 'd3-scale';
 
 export interface CalendarChartEntry {
@@ -183,11 +183,7 @@ export function formatCalendarCellTooltip(
 	duration: number,
 	goalHit: boolean | null
 ): string {
-	const dateLabel = date.toLocaleDateString('en-US', {
-		month: 'short',
-		day: 'numeric',
-		year: 'numeric'
-	});
+	const dateLabel = formatShortDate(date);
 	const timePart =
 		duration > 0 ? `${dateLabel}: ${formatDuration(duration)}` : `${dateLabel}: No activity`;
 
@@ -200,9 +196,5 @@ export function formatCalendarSummaryDate(date: Date | string | null | undefined
 	const value = typeof date === 'string' ? new Date(date) : date;
 	if (Number.isNaN(value.getTime())) return 'No activity yet';
 
-	return value.toLocaleDateString('en-US', {
-		month: 'short',
-		day: 'numeric',
-		year: 'numeric'
-	});
+	return formatShortDate(value);
 }

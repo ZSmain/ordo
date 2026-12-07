@@ -1,3 +1,5 @@
+import { CalendarDate } from '@internationalized/date';
+
 export function formatTime(seconds: number) {
 	const hours = Math.floor(seconds / 3600);
 	const minutes = Math.floor((seconds % 3600) / 60);
@@ -51,4 +53,49 @@ export function formatTimeRange(startedAt: Date | string, stoppedAt: Date | stri
 	});
 
 	return `${start} - ${end}`;
+}
+
+type DateInput = Date | string | CalendarDate;
+
+function toDate(value: DateInput): Date {
+	if (value instanceof Date) return value;
+	if (typeof value === 'string') return new Date(value);
+	return calendarDateToJSDate(value);
+}
+
+export function calendarDateToJSDate(calendarDate: CalendarDate, timeStr?: string): Date {
+	const [hours = 0, minutes = 0] = timeStr ? timeStr.split(':').map(Number) : [];
+	return new Date(
+		calendarDate.year,
+		calendarDate.month - 1,
+		calendarDate.day,
+		hours,
+		minutes,
+		0,
+		0
+	);
+}
+
+export function jsDateToCalendarDate(date: Date): CalendarDate {
+	return new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
+}
+
+export function formatShortDate(
+	value: DateInput,
+	{ includeYear = true }: { includeYear?: boolean } = {}
+): string {
+	return toDate(value).toLocaleDateString('en-US', {
+		month: 'short',
+		day: 'numeric',
+		...(includeYear ? { year: 'numeric' as const } : {})
+	});
+}
+
+export function formatLongDate(value: DateInput): string {
+	return toDate(value).toLocaleDateString('en-US', {
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric',
+		year: 'numeric'
+	});
 }
