@@ -1,3 +1,4 @@
+import { endOfDateKey, formatDateKey, startOfDateKey } from '#lib/goals/index.js';
 import { CalendarDate, getDayOfWeek } from '@internationalized/date';
 
 export type StatsPeriod = 'day' | 'week' | 'month' | 'year';
@@ -36,10 +37,17 @@ export function getPeriodEnd(date: CalendarDate, period: StatsPeriod): CalendarD
 }
 
 export function toDateKey(date: CalendarDate): string {
-	const year = date.year;
-	const month = String(date.month).padStart(2, '0');
-	const day = String(date.day).padStart(2, '0');
-	return `${year}-${month}-${day}`;
+	return formatDateKey(date.year, date.month, date.day);
+}
+
+/**
+ * The start (inclusive) and end (exclusive) instants of a calendar day in the
+ * user's local timezone. Send these to the server instead of a date string so
+ * filtering does not depend on the server's timezone.
+ */
+export function getDayRange(date: CalendarDate): { start: Date; end: Date } {
+	const dateKey = toDateKey(date);
+	return { start: startOfDateKey(dateKey), end: endOfDateKey(dateKey) };
 }
 
 export function formatPeriodLabel(date: CalendarDate, period: StatsPeriod): string {

@@ -1,4 +1,3 @@
-import { toDateKey } from '#lib/goals/index.js';
 import { requireOwnedSession } from '#lib/server/access.js';
 import {
 	getCategoriesForActivityIds,
@@ -12,9 +11,12 @@ import {
 	rescheduleSession as persistRescheduledSession
 } from '#lib/server/sessions.js';
 import type { DailyActivityDto, DailySessionDto } from '#lib/tracker/dtos.js';
-import { command, query } from '$app/server';
+import { command, query, requested } from '$app/server';
 import { and, desc, eq, gte, isNotNull, lt } from 'drizzle-orm';
 import * as v from 'valibot';
+
+const isoTimestamp = (label: string) =>
+	v.pipe(v.string(), v.isoTimestamp(`${label} must be a valid ISO timestamp`));
 
 export const getActivitiesForUser = query(async (): Promise<DailyActivityDto[]> => {
 	const { db, user } = getRemoteContext();
@@ -46,8 +48,8 @@ export const getActivitiesForUser = query(async (): Promise<DailyActivityDto[]> 
 export const createManualSession = command(
 	v.object({
 		activityId: v.pipe(v.number(), v.minValue(1, 'Activity ID must be valid')),
-		startedAt: v.pipe(v.string(), v.isoTimestamp('Start time must be a valid ISO timestamp')),
-		stoppedAt: v.pipe(v.string(), v.isoTimestamp('End time must be a valid ISO timestamp')),
+		startedAt: isoTimestamp('Start time'),
+		stoppedAt: isoTimestamp('End time'),
 		notes: v.optional(
 			v.pipe(
 				v.string('Notes must be a string'),
@@ -66,23 +68,24 @@ export const createManualSession = command(
 			notes: notes || null
 		});
 
-		const sessionDateStr = toDateKey(newSession.startedAt);
-		await getSessionsForDate({ date: sessionDateStr }).refresh();
+		await refreshDailySessions();
 
 		return toManualSessionDto(newSession);
 	}
 );
 
+/** Sessions started within [start, end), where the client supplies its local-day bounds. */
 export const getSessionsForDate = query(
 	v.object({
-		date: v.string()
+		start: isoTimestamp('Start'),
+		end: isoTimestamp('End')
 	}),
-	async ({ date }): Promise<DailySessionDto[]> => {
+	async ({ start, end }): Promise<DailySessionDto[]> => {
 		const { db, user } = getRemoteContext();
 		const userId = user.id;
 
-		const startOfDay = new Date(date + 'T00:00:00.000Z');
-		const endOfDay = new Date(date + 'T23:59:59.999Z');
+		const rangeStart = new Date(start);
+		const rangeEnd = new Date(end);
 
 		const sessions: Array<{
 			id: number;
@@ -109,8 +112,8 @@ export const getSessionsForDate = query(
 			.where(
 				and(
 					eq(timeSession.userId, userId),
-					gte(timeSession.startedAt, startOfDay),
-					lt(timeSession.startedAt, endOfDay),
+					gte(timeSession.startedAt, rangeStart),
+					lt(timeSession.startedAt, rangeEnd),
 					isNotNull(timeSession.stoppedAt)
 				)
 			)
@@ -141,8 +144,8 @@ export const updateSession = command(
 	v.object({
 		sessionId: v.pipe(v.number(), v.minValue(1, 'Session ID must be valid')),
 		activityId: v.optional(v.pipe(v.number(), v.minValue(1, 'Activity ID must be valid'))),
-		startedAt: v.pipe(v.string(), v.isoTimestamp('Start time must be a valid ISO timestamp')),
-		stoppedAt: v.pipe(v.string(), v.isoTimestamp('End time must be a valid ISO timestamp')),
+		startedAt: isoTimestamp('Start time'),
+		stoppedAt: isoTimestamp('End time'),
 		notes: v.optional(
 			v.pipe(
 				v.string('Notes must be a string'),
@@ -154,25 +157,15 @@ export const updateSession = command(
 		const { db, user } = getRemoteContext();
 		const userId = user.id;
 
-		const startDate = new Date(startedAt);
-		const endDate = new Date(stoppedAt);
-
 		await persistRescheduledSession(db, userId, {
 			sessionId,
 			activityId,
-			start: startDate,
-			end: endDate,
+			start: new Date(startedAt),
+			end: new Date(stoppedAt),
 			notes: notes || null
 		});
 
-		const startDateStr = toDateKey(startDate);
-		const endDateStr = toDateKey(endDate);
-
-		await getSessionsForDate({ date: startDateStr }).refresh();
-
-		if (startDateStr !== endDateStr) {
-			await getSessionsForDate({ date: endDateStr }).refresh();
-		}
+		await refreshDailySessions();
 
 		return { success: true };
 	}
@@ -186,14 +179,17 @@ export const deleteSession = command(
 		const { db, user } = getRemoteContext();
 		const userId = user.id;
 
-		const existingSession = await requireOwnedSession(db, userId, sessionId);
-
-		const sessionDate = toDateKey(existingSession.startedAt);
+		await requireOwnedSession(db, userId, sessionId);
 
 		await db.delete(timeSession).where(eq(timeSession.id, sessionId));
 
-		await getSessionsForDate({ date: sessionDate }).refresh();
+		await refreshDailySessions();
 
 		return { success: true };
 	}
 );
+
+/** Refresh whichever day ranges the client currently has open. */
+async function refreshDailySessions() {
+	await requested(getSessionsForDate, 1).refreshAll();
+}

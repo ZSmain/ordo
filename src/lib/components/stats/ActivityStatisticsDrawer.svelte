@@ -4,7 +4,7 @@
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
-	import { toDateKey } from '#lib/goals/index.js';
+	import { parseDateKey, toDateKey } from '#lib/goals/index.js';
 	import { formatDuration } from '#lib/time/index.js';
 	import { Calendar, ChartBar, ChevronDown, Timer } from '@lucide/svelte';
 	import { scaleBand, scaleQuantize } from 'd3-scale';
@@ -97,15 +97,15 @@
 	const chartConfig = {
 		duration: { label: 'Time', color: 'var(--chart-1)' }
 	} satisfies Chart.ChartConfig;
-	let todayUtc = $derived.by(() => {
+	let todayStart = $derived.by(() => {
 		// Reading `open` intentionally refreshes the reference date each time the drawer opens.
 		void open;
-		return startOfUtcDay(new Date());
+		return startOfDay(new Date());
 	});
-	const currentCalendarYear = $derived(todayUtc.getUTCFullYear());
-	const calendarYearStart = $derived(new Date(Date.UTC(currentCalendarYear, 0, 1)));
+	const currentCalendarYear = $derived(todayStart.getFullYear());
+	const calendarYearStart = $derived(new Date(currentCalendarYear, 0, 1));
 	const calendarYearStartKey = $derived(toDateKey(calendarYearStart));
-	const calendarYearTodayKey = $derived(toDateKey(todayUtc));
+	const calendarYearTodayKey = $derived(toDateKey(todayStart));
 	const calendarCellSize = 14;
 	const calendarCellGap = 3;
 	const calendarActiveColorRange = [
@@ -119,8 +119,8 @@
 	const calendarInactiveBorder = 'color-mix(in oklab, var(--border) 68%, transparent)';
 	const weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-	function startOfUtcDay(date: Date): Date {
-		return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+	function startOfDay(date: Date): Date {
+		return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 	}
 
 	let effectiveGranularity = $derived.by(() => {
@@ -130,28 +130,30 @@
 	});
 
 	function getDateRange(period: PeriodType): { startDate?: string; endDate?: string } {
-		const today = todayUtc;
+		const today = todayStart;
 
 		switch (period) {
 			case 'year': {
-				const startOfYear = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
+				const startOfYear = new Date(today.getFullYear(), 0, 1);
 				return {
 					startDate: toDateKey(startOfYear),
 					endDate: toDateKey(today)
 				};
 			}
 			case 'month': {
-				const startOfMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+				const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 				return {
 					startDate: toDateKey(startOfMonth),
 					endDate: toDateKey(today)
 				};
 			}
 			case 'week': {
-				const dayOfWeek = today.getUTCDay();
+				const dayOfWeek = today.getDay();
 				const daysToSubtract = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
 				const startOfWeek = new Date(
-					Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - daysToSubtract)
+					today.getFullYear(),
+					today.getMonth(),
+					today.getDate() - daysToSubtract
 				);
 				return {
 					startDate: toDateKey(startOfWeek),
@@ -159,9 +161,7 @@
 				};
 			}
 			case 'last7': {
-				const sevenDaysAgo = new Date(
-					Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 6)
-				);
+				const sevenDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
 				return {
 					startDate: toDateKey(sevenDaysAgo),
 					endDate: toDateKey(today)
@@ -175,28 +175,27 @@
 
 	function getWeekOffset(start: Date, end: Date): number {
 		const millisecondsPerWeek = 7 * 24 * 60 * 60 * 1000;
-		return Math.floor((end.getTime() - start.getTime()) / millisecondsPerWeek);
+		const startDay = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+		const endDay = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+		return Math.floor((endDay - startDay) / millisecondsPerWeek);
 	}
 
-	function addUtcDays(date: Date, days: number): Date {
-		return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + days));
+	function addDays(date: Date, days: number): Date {
+		return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 	}
 
-	function startOfUtcWeek(date: Date): Date {
-		const dayOfWeek = date.getUTCDay();
+	function startOfWeek(date: Date): Date {
+		const dayOfWeek = date.getDay();
 		const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-		return addUtcDays(date, -daysSinceMonday);
+		return addDays(date, -daysSinceMonday);
 	}
 
-	function endOfUtcWeek(date: Date): Date {
-		return addUtcDays(startOfUtcWeek(date), 6);
+	function endOfWeek(date: Date): Date {
+		return addDays(startOfWeek(date), 6);
 	}
 
 	function formatCalendarMonthLabel(date: Date): string {
-		return date.toLocaleDateString('en-US', {
-			month: 'short',
-			timeZone: 'UTC'
-		});
+		return date.toLocaleDateString('en-US', { month: 'short' });
 	}
 
 	function formatCalendarCellTooltip(
@@ -207,8 +206,7 @@
 		const dateLabel = date.toLocaleDateString('en-US', {
 			month: 'short',
 			day: 'numeric',
-			year: 'numeric',
-			timeZone: 'UTC'
+			year: 'numeric'
 		});
 
 		const timePart =
@@ -262,7 +260,7 @@
 				(entry) =>
 					({
 						...entry,
-						date: new Date(`${entry.bucketKey}T00:00:00.000Z`)
+						date: parseDateKey(entry.bucketKey)
 					}) satisfies CalendarChartPoint
 			);
 	});
@@ -346,8 +344,7 @@
 		return value.toLocaleDateString('en-US', {
 			month: 'short',
 			day: 'numeric',
-			year: 'numeric',
-			timeZone: 'UTC'
+			year: 'numeric'
 		});
 	}
 
@@ -368,7 +365,7 @@
 
 		if (candidateDates.length === 0 && hasGoalHits) {
 			for (const key of Object.keys(calendarGoalHits)) {
-				const date = new Date(`${key}T00:00:00.000Z`);
+				const date = parseDateKey(key);
 				if (!Number.isNaN(date.getTime())) candidateDates.push(date);
 			}
 		}
@@ -377,7 +374,7 @@
 		const firstActiveDate = candidateDates[0];
 		if (!firstActiveDate) return calendarYearStart;
 
-		return new Date(Date.UTC(firstActiveDate.getUTCFullYear(), firstActiveDate.getUTCMonth(), 1));
+		return new Date(firstActiveDate.getFullYear(), firstActiveDate.getMonth(), 1);
 	});
 
 	let calendarRangeLabel = $derived.by(() => {
@@ -399,31 +396,17 @@
 		const sections: CalendarHeatmapMonth[] = [];
 
 		for (
-			let monthCursor = new Date(
-				Date.UTC(visibleStart.getUTCFullYear(), visibleStart.getUTCMonth(), 1)
-			);
-			monthCursor.getTime() <= todayUtc.getTime();
-			monthCursor = new Date(
-				Date.UTC(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth() + 1, 1)
-			)
+			let monthCursor = new Date(visibleStart.getFullYear(), visibleStart.getMonth(), 1);
+			monthCursor.getTime() <= todayStart.getTime();
+			monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1)
 		) {
-			const monthStart = new Date(
-				Date.UTC(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth(), 1)
-			);
-			const monthEnd = new Date(
-				Date.UTC(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth() + 1, 0)
-			);
-			const visibleMonthStart = monthStart;
-			const visibleMonthEnd = monthEnd;
-			const gridStart = startOfUtcWeek(visibleMonthStart);
-			const gridEnd = endOfUtcWeek(visibleMonthEnd);
+			const monthStart = new Date(monthCursor.getFullYear(), monthCursor.getMonth(), 1);
+			const monthEnd = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0);
+			const gridStart = startOfWeek(monthStart);
+			const gridEnd = endOfWeek(monthEnd);
 			const cells: CalendarHeatmapCell[] = [];
 
-			for (
-				let day = visibleMonthStart;
-				day.getTime() <= visibleMonthEnd.getTime();
-				day = addUtcDays(day, 1)
-			) {
+			for (let day = monthStart; day.getTime() <= monthEnd.getTime(); day = addDays(day, 1)) {
 				const key = toDateKey(day);
 				const duration = durationByDate.get(key) ?? 0;
 				const goalHit = key in calendarGoalHits ? calendarGoalHits[key] : null;
@@ -431,7 +414,7 @@
 				cells.push({
 					key,
 					column: getWeekOffset(gridStart, day) + 1,
-					row: ((day.getUTCDay() + 6) % 7) + 1,
+					row: ((day.getDay() + 6) % 7) + 1,
 					date: day,
 					duration,
 					fill: getCalendarCellFill(duration),
