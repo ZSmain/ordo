@@ -39,6 +39,9 @@
 	let isPending = $state(false);
 
 	const categoriesQuery = $derived.by(() => getCategoriesWithActivities());
+	const assignableCategories = $derived.by(() =>
+		(categoriesQuery.current ?? []).filter((category) => category.id !== 0)
+	);
 
 	/** Prefer pending goals (scheduled tomorrow change) for editing, falling back to current. */
 	function applyGoalsToForm(source: NonNullable<typeof activity>) {
@@ -131,7 +134,7 @@
 
 				<div class="space-y-2">
 					<Label for="activity-category">Categories</Label>
-					{#if categoriesQuery.current?.length}
+					{#if assignableCategories.length}
 						<ToggleGroup
 							type="multiple"
 							bind:value={selectedCategoryIds}
@@ -139,7 +142,7 @@
 							spacing={2}
 							class="flex w-full flex-row flex-wrap gap-2 rounded-none"
 						>
-							{#each categoriesQuery.current as category (category.id)}
+							{#each assignableCategories as category (category.id)}
 								<ToggleGroupItem
 									value={String(category.id)}
 									aria-label={`Toggle ${category.name}`}

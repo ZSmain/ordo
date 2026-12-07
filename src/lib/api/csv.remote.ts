@@ -8,7 +8,10 @@ import {
 } from '#lib/api/data.remote.js';
 import { DEFAULT_ACTIVITY_EMOJI, DEFAULT_CATEGORY_EMOJI } from '#lib/constants/emojis.js';
 import { toDateKey } from '#lib/goals/index.js';
-import { getCategoriesForActivityIds } from '#lib/server/activity-catalog.js';
+import {
+	UNCATEGORIZED_ACTIVITY_CATEGORY,
+	getCategoriesForActivityIds
+} from '#lib/server/activity-catalog.js';
 import {
 	formatCsv,
 	formatDateTime,
@@ -202,9 +205,10 @@ export const importSessionsCsv = command(
 				continue;
 			}
 
-			const categoryNames = parseCategories(record.categories);
-			const effectiveCategoryNames = categoryNames.length > 0 ? categoryNames : ['Uncategorized'];
-			for (const catName of effectiveCategoryNames) {
+			const categoryNames = parseCategories(record.categories).filter(
+				(name) => name.trim().toLowerCase() !== UNCATEGORIZED_ACTIVITY_CATEGORY.name.toLowerCase()
+			);
+			for (const catName of categoryNames) {
 				const catKey = catName.toLowerCase();
 				let cat = categoryByName.get(catKey);
 				if (!cat) {

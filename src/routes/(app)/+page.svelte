@@ -46,6 +46,10 @@
 		user && currentTab === 'archived' ? getArchivedCategoriesWithActivities() : null
 	);
 
+	const selectorQuery = $derived(
+		currentTab === 'archived' ? archivedCategoriesQuery : categoriesQuery
+	);
+
 	const selectedActivities = $derived.by(() =>
 		projectSelectedActivities(categoriesQuery?.current, selectionStore.current)
 	);
@@ -162,14 +166,14 @@
 
 			{#if currentTab !== 'favorites'}
 				<CategorySelector
-					categories={categoriesQuery?.current || []}
+					categories={selectorQuery?.current ?? []}
 					selectedCategoryIds={selectionStore.current.selectedCategoryIds}
 					filterMode={selectionStore.current.filterMode}
 					onFilterModeChange={handleFilterModeChange}
 					onClearSelection={handleClearCategorySelection}
 					onSelectedCategoryIdsChange={handleCategorySelectionChange}
-					loading={categoriesQuery?.loading || false}
-					error={categoriesQuery?.error}
+					loading={selectorQuery?.loading ?? false}
+					error={selectorQuery?.error ?? null}
 				/>
 			{/if}
 

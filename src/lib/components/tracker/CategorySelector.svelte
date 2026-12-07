@@ -150,6 +150,19 @@
 							<div id="categories-grid">
 								<div>
 									{#if hasCategories}
+										{#snippet categoryToggle(category: CategoryDto)}
+											<ToggleGroupItem
+												value={String(category.id)}
+												class="h-auto max-w-full rounded-md border-0 bg-secondary px-3 py-1.5 text-sm font-normal whitespace-normal shadow-none transition-colors duration-150 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+											>
+												<div class="flex min-w-0 items-center gap-1.5">
+													<span class="shrink-0 text-sm">{category.icon}</span>
+													<span class="max-w-full min-w-0 wrap-break-word">
+														{category.name}
+													</span>
+												</div>
+											</ToggleGroupItem>
+										{/snippet}
 										<ToggleGroup
 											type="multiple"
 											value={selectedCategoryIds}
@@ -159,35 +172,29 @@
 											class="flex w-full flex-row flex-wrap gap-2 rounded-none"
 										>
 											{#each categories as category, index (category.id + '-' + index)}
-												<ContextMenu.Root>
-													<ContextMenu.Trigger>
-														<ToggleGroupItem
-															value={String(category.id)}
-															class="h-auto max-w-full rounded-md border-0 bg-secondary px-3 py-1.5 text-sm font-normal whitespace-normal shadow-none transition-colors duration-150 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-														>
-															<div class="flex min-w-0 items-center gap-1.5">
-																<span class="shrink-0 text-sm">{category.icon}</span>
-																<span class="max-w-full min-w-0 wrap-break-word">
-																	{category.name}
-																</span>
-															</div>
-														</ToggleGroupItem>
-													</ContextMenu.Trigger>
-													<ContextMenu.Content>
-														<ContextMenu.Item onSelect={() => handleModifyCategory(category)}>
-															<PencilLine />
-															Modify
-														</ContextMenu.Item>
-														<ContextMenu.Separator />
-														<ContextMenu.Item
-															onSelect={() => handleDeleteCategory(category)}
-															class="text-destructive focus:text-destructive"
-														>
-															<Trash2 />
-															Delete
-														</ContextMenu.Item>
-													</ContextMenu.Content>
-												</ContextMenu.Root>
+												{#if category.id === 0}
+													{@render categoryToggle(category)}
+												{:else}
+													<ContextMenu.Root>
+														<ContextMenu.Trigger>
+															{@render categoryToggle(category)}
+														</ContextMenu.Trigger>
+														<ContextMenu.Content>
+															<ContextMenu.Item onSelect={() => handleModifyCategory(category)}>
+																<PencilLine />
+																Modify
+															</ContextMenu.Item>
+															<ContextMenu.Separator />
+															<ContextMenu.Item
+																onSelect={() => handleDeleteCategory(category)}
+																class="text-destructive focus:text-destructive"
+															>
+																<Trash2 />
+																Delete
+															</ContextMenu.Item>
+														</ContextMenu.Content>
+													</ContextMenu.Root>
+												{/if}
 											{/each}
 										</ToggleGroup>
 									{:else}
@@ -214,8 +221,9 @@
 		<Dialog.Header>
 			<Dialog.Title>Delete Category</Dialog.Title>
 			<Dialog.Description>
-				Are you sure you want to delete "{categoryToDelete?.name}"? This will also delete all
-				associated activities and time sessions. This action cannot be undone.
+				Are you sure you want to delete "{categoryToDelete?.name}"? Activities that only belong to
+				this category will be kept and shown under Uncategorized. Time sessions are not deleted.
+				This action cannot be undone.
 			</Dialog.Description>
 		</Dialog.Header>
 		<Dialog.Footer>

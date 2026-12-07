@@ -87,7 +87,11 @@ async function getCategoryDtosByIds(
 	return rowsByChunk.flat();
 }
 
-async function loadCategoriesWithActivities(db: App.Locals['db'], userId: string, archived: boolean) {
+async function loadCategoriesWithActivities(
+	db: App.Locals['db'],
+	userId: string,
+	archived: boolean
+) {
 	const categoryRows = await db
 		.select({
 			id: category.id,
@@ -100,10 +104,6 @@ async function loadCategoriesWithActivities(db: App.Locals['db'], userId: string
 		.all();
 
 	const sortedCategories = [...categoryRows].sort((a, b) => a.name.localeCompare(b.name));
-
-	if (sortedCategories.length === 0) {
-		return [] as CategoryWithActivitiesDto[];
-	}
 
 	const activityRows = await db
 		.select({
@@ -323,7 +323,10 @@ export const deleteCategory = command(
 			.returning()
 			.get();
 
-		await getCategoriesWithActivities().refresh();
+		await Promise.all([
+			getCategoriesWithActivities().refresh(),
+			getArchivedCategoriesWithActivities().refresh()
+		]);
 
 		return toCategoryDto(deletedCategory);
 	}
