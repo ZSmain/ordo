@@ -27,7 +27,6 @@
 		"@lucide/svelte": "^1.88.0",
 		"@sveltejs/adapter-cloudflare": "^9.0.1",
 		"@sveltejs/kit": "^3.5.0",
-		"@sveltejs/load-config": "^0.2.3",
 		"@sveltejs/vite-devtools-svelte": "^0.11.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@tailwindcss/vite": "^4.3.5",
