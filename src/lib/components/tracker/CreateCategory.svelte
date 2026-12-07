@@ -20,10 +20,9 @@
 	interface Props {
 		open: boolean;
 		onOpenChange?: (open: boolean) => void;
-		onCategoryCreated?: () => void;
 	}
 
-	let { open = $bindable(), onOpenChange, onCategoryCreated }: Props = $props();
+	let { open = $bindable(), onOpenChange }: Props = $props();
 
 	let categoryForm = $state({
 		name: '',
@@ -52,8 +51,6 @@
 
 			open = false;
 			onOpenChange?.(false);
-
-			onCategoryCreated?.();
 		} catch (error) {
 			console.error('Failed to create category:', error);
 			toast.error('Failed to create category. Please try again.');

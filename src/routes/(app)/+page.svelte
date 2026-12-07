@@ -239,15 +239,9 @@
 
 <FloatingAddButton />
 
-<CreateCategory
-	bind:open={showCreateCategory}
-	onCategoryCreated={() => (showCreateCategory = false)}
-/>
+<CreateCategory bind:open={showCreateCategory} />
 
-<CreateActivity
-	bind:open={showCreateActivity}
-	onActivityCreated={() => (showCreateActivity = false)}
-/>
+<CreateActivity bind:open={showCreateActivity} />
 
 <style>
 	.content-panel {

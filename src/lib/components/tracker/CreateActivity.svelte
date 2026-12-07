@@ -21,15 +21,13 @@
 	interface Props {
 		open: boolean;
 		onOpenChange?: (open: boolean) => void;
-		onActivityCreated?: () => void;
 	}
 
-	let { open = $bindable(), onOpenChange, onActivityCreated }: Props = $props();
+	let { open = $bindable(), onOpenChange }: Props = $props();
 
 	let activityForm = $state({
 		name: '',
 		icon: DEFAULT_ACTIVITY_EMOJI,
-		categoryId: 0,
 		dailyGoal: undefined as number | undefined,
 		weeklyGoal: undefined as number | undefined,
 		monthlyGoal: undefined as number | undefined
@@ -64,8 +62,6 @@
 
 			open = false;
 			onOpenChange?.(false);
-
-			onActivityCreated?.();
 		} catch (error) {
 			console.error('Failed to create activity:', error);
 			toast.error('Failed to create activity. Please try again.');
@@ -78,7 +74,6 @@
 		activityForm = {
 			name: '',
 			icon: DEFAULT_ACTIVITY_EMOJI,
-			categoryId: 0,
 			dailyGoal: undefined,
 			weeklyGoal: undefined,
 			monthlyGoal: undefined
