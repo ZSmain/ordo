@@ -11,7 +11,7 @@ import {
 	groupActivitiesByCategory
 } from '#lib/server/activity-catalog.js';
 import type { GoalValues } from '#lib/goals/index.js';
-import type { InsertActivityCategory } from '#lib/server/db/schema.js';
+import type { InsertActivityCategory, SelectActivity } from '#lib/server/db/schema.js';
 import {
 	activity,
 	activityCategory,
@@ -28,7 +28,7 @@ import {
 	toStartedSessionDto,
 	toStoppedSessionDto
 } from '#lib/server/mappers.js';
-import { getDisplayGoals, scheduleGoalChangeOnExecutor } from '#lib/server/goals.js';
+import { getDisplayGoals, planGoalChange, planGoalChangeFromRows } from '#lib/server/goals.js';
 import { getRemoteContext } from '#lib/server/remote-context.js';
 import {
 	startActiveSession as persistStartedSession,
@@ -37,7 +37,8 @@ import {
 import type { ActivityDto, CategoryWithActivitiesDto } from '#lib/tracker/dtos.js';
 import { command, query, requested } from '$app/server';
 import { error } from '@sveltejs/kit';
-import { and, eq, inArray } from 'drizzle-orm';
+import type { BatchItem } from 'drizzle-orm/batch';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import * as v from 'valibot';
 
 const insertCategoryEntries = v.omit(insertCategorySchema, ['userId']).entries;
@@ -59,6 +60,22 @@ function sanitizeGoalFields(goals: {
 		weeklyGoal: sanitizeGoalMinutes(goals.weeklyGoal),
 		monthlyGoal: sanitizeGoalMinutes(goals.monthlyGoal)
 	};
+}
+
+type BatchStatement = BatchItem<'sqlite'>;
+
+async function runBatch(
+	db: App.Locals['db'],
+	statements: BatchStatement[]
+): Promise<[SelectActivity[], ...unknown[]]> {
+	return (await db.batch(statements as [BatchStatement, ...BatchStatement[]])) as unknown as [
+		SelectActivity[],
+		...unknown[]
+	];
+}
+
+function firstBatchRow<T>(result: unknown): T | undefined {
+	return (result as T[] | undefined)?.[0];
 }
 
 async function getCategoryDtosByIds(
@@ -347,46 +364,54 @@ export const createActivity = command(
 		const { categoryIds, dailyGoal, weeklyGoal, monthlyGoal, ...activityFields } = activityData;
 		const validatedCategoryIds = await requireOwnedCategories(db, userId, categoryIds ?? []);
 
-		const newActivity = await db
-			.insert(activity)
-			.values({
-				...activityFields,
-				userId
-			})
-			.returning()
-			.get();
+		// The first batch statement inserts the activity; MAX(id) then identifies it.
+		const newActivityId = (): number | SQL<number> =>
+			activityFields.id ?? sql<number>`(SELECT MAX(${activity.id}) FROM ${activity})`;
 
-		try {
-			if (validatedCategoryIds.length > 0) {
-				const activityCategoryData: InsertActivityCategory[] = validatedCategoryIds.map(
-					(categoryId) => ({
-						activityId: newActivity.id,
-						categoryId
-					})
-				);
+		const goalPlan = planGoalChangeFromRows(
+			db,
+			newActivityId(),
+			[],
+			sanitizeGoalFields({ dailyGoal, weeklyGoal, monthlyGoal })
+		);
 
-				await db.insert(activityCategory).values(activityCategoryData);
-			}
+		const statements: BatchStatement[] = [
+			db
+				.insert(activity)
+				.values({
+					...activityFields,
+					userId
+				})
+				.returning()
+		];
 
-			// Goals take effect tomorrow
-			const goals = await scheduleGoalChangeOnExecutor(
-				db,
-				newActivity.id,
-				sanitizeGoalFields({ dailyGoal, weeklyGoal, monthlyGoal })
+		if (validatedCategoryIds.length > 0) {
+			const activityCategoryData: InsertActivityCategory[] = validatedCategoryIds.map(
+				(categoryId) => ({
+					activityId: newActivityId() as number,
+					categoryId
+				})
 			);
 
-			const categories = await getCategoryDtosByIds(db, validatedCategoryIds);
-
-			await getCategoriesWithActivities().refresh();
-
-			return toActivityDto(newActivity, goals, categories);
-		} catch (error) {
-			await db
-				.delete(activity)
-				.where(and(eq(activity.id, newActivity.id), eq(activity.userId, userId)))
-				.catch(() => {});
-			throw error;
+			statements.push(db.insert(activityCategory).values(activityCategoryData));
 		}
+
+		if (goalPlan.statement) {
+			statements.push(goalPlan.statement);
+		}
+
+		const results = await runBatch(db, statements);
+
+		const newActivity = firstBatchRow<SelectActivity>(results[0]);
+		if (!newActivity) {
+			throw new Error('Failed to create activity');
+		}
+
+		const categories = await getCategoryDtosByIds(db, validatedCategoryIds);
+
+		await getCategoriesWithActivities().refresh();
+
+		return toActivityDto(newActivity, goalPlan.goals, categories);
 	}
 );
 
@@ -438,21 +463,29 @@ export const updateActivity = command(
 			? await requireOwnedCategories(db, userId, categoryIds)
 			: null;
 
-		const activityUpdate =
-			Object.keys(fieldsToUpdate).length > 0
-				? await db
-						.update(activity)
-						.set({
-							...fieldsToUpdate,
-							updatedAt: new Date()
-						})
-						.where(and(eq(activity.id, id), eq(activity.userId, userId)))
-						.returning()
-						.get()
-				: existingActivity;
+		const hasActivityFields = Object.keys(fieldsToUpdate).length > 0;
+
+		const goalPlan = goalsProvided
+			? await planGoalChange(db, id, sanitizeGoalFields({ dailyGoal, weeklyGoal, monthlyGoal }))
+			: null;
+
+		const statements: BatchStatement[] = [];
+
+		if (hasActivityFields) {
+			statements.push(
+				db
+					.update(activity)
+					.set({
+						...fieldsToUpdate,
+						updatedAt: new Date()
+					})
+					.where(and(eq(activity.id, id), eq(activity.userId, userId)))
+					.returning()
+			);
+		}
 
 		if (validatedCategoryIds) {
-			await db.delete(activityCategory).where(eq(activityCategory.activityId, id));
+			statements.push(db.delete(activityCategory).where(eq(activityCategory.activityId, id)));
 
 			if (validatedCategoryIds.length > 0) {
 				const activityCategoryData: InsertActivityCategory[] = validatedCategoryIds.map(
@@ -462,23 +495,36 @@ export const updateActivity = command(
 					})
 				);
 
-				await db.insert(activityCategory).values(activityCategoryData);
+				statements.push(db.insert(activityCategory).values(activityCategoryData));
+			}
+		}
+
+		if (goalPlan?.statement) {
+			statements.push(goalPlan.statement);
+		}
+
+		let activityUpdate = existingActivity;
+
+		if (statements.length > 0) {
+			const results = await runBatch(db, statements);
+
+			if (hasActivityFields) {
+				const updatedActivity = firstBatchRow<SelectActivity>(results[0]);
+				if (!updatedActivity) {
+					error(404, 'Activity not found');
+				}
+				activityUpdate = updatedActivity;
 			}
 		}
 
 		// Goal changes take effect tomorrow (history table). Always resolve the
 		// unified display goals so the response never carries stale goal state.
-		const goals = goalsProvided
-			? await scheduleGoalChangeOnExecutor(
-					db,
-					id,
-					sanitizeGoalFields({ dailyGoal, weeklyGoal, monthlyGoal })
-				)
-			: ((await getDisplayGoals(db, [id])).get(id) ?? {
-					current: null,
-					pending: null,
-					effectiveDate: null
-				});
+		const goals = goalPlan?.goals ??
+			(await getDisplayGoals(db, [id])).get(id) ?? {
+				current: null,
+				pending: null,
+				effectiveDate: null
+			};
 
 		const categories = validatedCategoryIds
 			? await getCategoryDtosByIds(db, validatedCategoryIds)
