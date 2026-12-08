@@ -10,7 +10,6 @@
 	let isExpanded = $state(false);
 	let showCategoryForm = $state(false);
 	let showActivityForm = $state(false);
-	let container = $state<HTMLDivElement | null>(null);
 
 	function toggleExpanded() {
 		isExpanded = !isExpanded;
@@ -18,9 +17,14 @@
 
 	function handleOutsideClick(event: PointerEvent) {
 		if (!isExpanded) return;
-		if (container && !container.contains(event.target as Node)) {
-			isExpanded = false;
+		const target = event.target;
+		if (
+			target instanceof Element &&
+			target.closest('[data-floating-menu], [data-floating-toggle]')
+		) {
+			return;
 		}
+		isExpanded = false;
 	}
 
 	function openCategoryForm() {
@@ -38,16 +42,13 @@
 
 <div
 	class="pointer-events-none absolute inset-e-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50"
-	{@attach (node) => {
-		container = node as HTMLDivElement;
-		return () => {
-			container = null;
-		};
-	}}
 >
 	<div class="pointer-events-auto flex flex-col items-end gap-3">
 		{#if isExpanded}
-			<div class="flex animate-in flex-col gap-2 duration-200 slide-in-from-bottom-2">
+			<div
+				data-floating-menu
+				class="flex animate-in flex-col gap-2 duration-200 slide-in-from-bottom-2"
+			>
 				<Button
 					variant="secondary"
 					size="sm"
@@ -73,12 +74,14 @@
 
 		<Button
 			size="lg"
-			class="h-14 w-14 rounded-full shadow-lg transition-transform {isExpanded ? 'rotate-45' : ''}"
+			data-floating-toggle
+			class="h-14 w-14 rounded-2xl shadow-lg"
 			onclick={toggleExpanded}
 			aria-label={isExpanded ? 'Close menu' : 'Add new category or activity'}
 			aria-expanded={isExpanded}
 		>
 			<svg
+				class="transition-transform duration-200 ease-out {isExpanded ? 'rotate-45' : ''}"
 				xmlns="http://www.w3.org/2000/svg"
 				width="24"
 				height="24"

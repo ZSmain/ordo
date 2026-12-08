@@ -19,7 +19,6 @@
 			? timerState.sessionId
 			: undefined
 	);
-	const canEditNote = $derived(validSessionId !== undefined);
 
 	let noteOpen = $state(false);
 	let draft = $state('');
@@ -119,8 +118,7 @@
 					{...props}
 					variant={hasNote ? 'secondary' : 'default'}
 					size="lg"
-					class="relative h-14 w-14 rounded-full shadow-lg"
-					disabled={!canEditNote}
+					class="relative h-14 w-14 rounded-2xl shadow-lg"
 					aria-label={hasNote ? 'Edit note' : 'Add note'}
 				>
 					{#if hasNote}

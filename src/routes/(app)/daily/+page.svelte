@@ -169,7 +169,7 @@
 			<div class="pointer-events-auto">
 				<Button
 					size="lg"
-					class="h-14 w-14 rounded-full shadow-lg"
+					class="h-14 w-14 rounded-2xl shadow-lg"
 					onclick={() => (addSessionOpen = true)}
 					aria-label="Add session"
 				>
