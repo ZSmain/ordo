@@ -1,9 +1,11 @@
 import {
 	dailyGoalHitsForRange,
+	endOfDateKey,
 	evaluateMonth,
 	evaluateWeek,
 	getActiveGoal,
 	monthBounds,
+	startOfDateKey,
 	toDateKey,
 	todayDateKey,
 	weekBounds
@@ -21,12 +23,9 @@ import { query } from '$app/server';
 import { and, countDistinct, eq, gt, gte, isNotNull, lt, sql, sum } from 'drizzle-orm';
 import * as v from 'valibot';
 
-/** Date keys describe UTC calendar days. The range is end-exclusive. */
+/** Date keys describe local calendar days. The range is end-exclusive. */
 function getSessionRange(startDate: string, endDate: string) {
-	const start = new Date(`${startDate}T00:00:00.000Z`);
-	const end = new Date(`${endDate}T00:00:00.000Z`);
-	end.setUTCDate(end.getUTCDate() + 1);
-	return { start, end };
+	return { start: startOfDateKey(startDate), end: endOfDateKey(endDate) };
 }
 
 export const getCategoryStats = query(
@@ -303,13 +302,10 @@ export const getActivityStatistics = query(
 
 		const dateFilters = [];
 		if (startDate) {
-			const start = new Date(startDate + 'T00:00:00.000Z');
-			dateFilters.push(gte(timeSession.startedAt, start));
+			dateFilters.push(gte(timeSession.startedAt, startOfDateKey(startDate)));
 		}
 		if (endDate) {
-			const end = new Date(endDate + 'T00:00:00.000Z');
-			end.setUTCDate(end.getUTCDate() + 1);
-			dateFilters.push(lt(timeSession.startedAt, end));
+			dateFilters.push(lt(timeSession.startedAt, endOfDateKey(endDate)));
 		}
 
 		const today = todayDateKey();
@@ -403,15 +399,14 @@ export const getActivityStatistics = query(
 					label = date.toLocaleDateString('en-US', {
 						month: 'short',
 						day: 'numeric',
-						...(includeYearInLabels ? { year: '2-digit' as const } : {}),
-						timeZone: 'UTC'
+						...(includeYearInLabels ? { year: '2-digit' as const } : {})
 					});
 					break;
 				}
 				case 'weekly': {
-					const tempDate = new Date(
-						Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-					);
+					// ISO week math is calendar math: feed it the local date parts
+					// and keep the arithmetic in UTC so DST cannot skew it.
+					const tempDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
 					const dayNum = tempDate.getUTCDay() || 7;
 					tempDate.setUTCDate(tempDate.getUTCDate() + 4 - dayNum);
 					const yearStart = new Date(Date.UTC(tempDate.getUTCFullYear(), 0, 1));
@@ -429,8 +424,7 @@ export const getActivityStatistics = query(
 					sortKey = key;
 					label = date.toLocaleDateString('en-US', {
 						month: 'short',
-						year: '2-digit',
-						timeZone: 'UTC'
+						year: '2-digit'
 					});
 					break;
 				}

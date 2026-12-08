@@ -1,9 +1,12 @@
 export {
 	addDays,
 	eachDateKey,
+	endOfDateKey,
+	formatDateKey,
 	isDateKey,
 	monthBounds,
 	parseDateKey,
+	startOfDateKey,
 	todayDateKey,
 	toDateKey,
 	tomorrowDateKey,

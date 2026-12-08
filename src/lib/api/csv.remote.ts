@@ -1,5 +1,6 @@
 import { command, query, requested } from '$app/server';
 import { error } from '@sveltejs/kit';
+import type { BatchItem } from 'drizzle-orm/batch';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import * as v from 'valibot';
 import {
@@ -8,7 +9,10 @@ import {
 } from '#lib/api/data.remote.js';
 import { DEFAULT_ACTIVITY_EMOJI, DEFAULT_CATEGORY_EMOJI } from '#lib/constants/emojis.js';
 import { toDateKey } from '#lib/goals/index.js';
-import { getCategoriesForActivityIds } from '#lib/server/activity-catalog.js';
+import {
+	UNCATEGORIZED_ACTIVITY_CATEGORY,
+	getCategoriesForActivityIds
+} from '#lib/server/activity-catalog.js';
 import {
 	formatCsv,
 	formatDateTime,
@@ -23,10 +27,30 @@ import {
 	category,
 	timeSession
 } from '#lib/server/db/schema.js';
+import type { DrizzleClient } from '#lib/server/db/index.js';
 import { getRemoteContext } from '#lib/server/remote-context.js';
 import { getSessionsForDate } from '#lib/api/daily.remote.js';
+import { DEFAULT_CATEGORY_COLOR } from '#lib/constants/category-colors.js';
 
-const DEFAULT_CATEGORY_COLOR = '#3B82F6';
+// D1 allows 100 bound parameters per statement, so multi-row inserts stay small.
+const INSERT_ROWS_PER_STATEMENT = 15;
+const STATEMENTS_PER_BATCH = 100;
+
+type BatchStatement = BatchItem<'sqlite'>;
+
+function chunk<T>(items: T[], size: number): T[][] {
+	const chunks: T[][] = [];
+	for (let i = 0; i < items.length; i += size) {
+		chunks.push(items.slice(i, i + size));
+	}
+	return chunks;
+}
+
+async function runBatches(db: DrizzleClient, statements: BatchStatement[]) {
+	for (const group of chunk(statements, STATEMENTS_PER_BATCH)) {
+		await db.batch(group as [BatchStatement, ...BatchStatement[]]);
+	}
+}
 
 export const exportSessionsCsv = query(async () => {
 	const { db, user } = getRemoteContext();
@@ -105,6 +129,43 @@ export const importSessionsCsv = command(
 			return { imported: 0, skipped: 0, activitiesCreated: 0, categoriesCreated: 0 };
 		}
 
+		type PreparedRecord = {
+			activityName: string;
+			activityKey: string;
+			startedAt: Date;
+			stoppedAt: Date;
+			categoryNames: string[];
+			notes: string | null;
+		};
+
+		let skipped = 0;
+		const prepared: PreparedRecord[] = [];
+		for (const record of records) {
+			const activityName = record.activityName.trim();
+			const startedAt = parseDateTime(record.timeStarted);
+			const stoppedAt = parseDateTime(record.timeEnded);
+
+			if (!activityName || !startedAt || !stoppedAt || stoppedAt <= startedAt) {
+				skipped++;
+				continue;
+			}
+
+			prepared.push({
+				activityName,
+				activityKey: activityName.toLowerCase(),
+				startedAt,
+				stoppedAt,
+				categoryNames: parseCategories(record.categories).filter(
+					(name) => name.trim().toLowerCase() !== UNCATEGORIZED_ACTIVITY_CATEGORY.name.toLowerCase()
+				),
+				notes: record.comment?.trim() ? record.comment : null
+			});
+		}
+
+		if (prepared.length === 0) {
+			return { imported: 0, skipped, activitiesCreated: 0, categoriesCreated: 0 };
+		}
+
 		const existingCategories = await db
 			.select({ id: category.id, name: category.name })
 			.from(category)
@@ -159,107 +220,115 @@ export const importSessionsCsv = command(
 			activityCategoryRows.map((r: { activityId: number; categoryId: number }) => `${r.activityId}:${r.categoryId}`)
 		);
 
-		let imported = 0;
-		let skipped = 0;
+		const newActivityNames = new Map<string, string>();
+		for (const row of prepared) {
+			if (!activityByName.has(row.activityKey) && !newActivityNames.has(row.activityKey)) {
+				newActivityNames.set(row.activityKey, row.activityName);
+			}
+		}
+
 		let activitiesCreated = 0;
-		let categoriesCreated = 0;
-
-		for (const record of records) {
-			const activityName = record.activityName.trim();
-			const startedAt = parseDateTime(record.timeStarted);
-			const stoppedAt = parseDateTime(record.timeEnded);
-
-			if (!activityName || !startedAt || !stoppedAt) {
-				skipped++;
-				continue;
-			}
-			if (stoppedAt <= startedAt) {
-				skipped++;
-				continue;
-			}
-
-			const activityKey = activityName.toLowerCase();
-			let act = activityByName.get(activityKey);
-			if (!act) {
-				const created = await db
-					.insert(activity)
-					.values({
-						name: activityName,
-						icon: DEFAULT_ACTIVITY_EMOJI,
-						userId
-					})
-					.returning({ id: activity.id, name: activity.name })
-					.get();
-				if (!created) {
-					skipped++;
-					continue;
-				}
-				act = created;
-				activityByName.set(activityKey, created);
+		for (const names of chunk([...newActivityNames.values()], INSERT_ROWS_PER_STATEMENT)) {
+			const created = await db
+				.insert(activity)
+				.values(names.map((name) => ({ name, icon: DEFAULT_ACTIVITY_EMOJI, userId })))
+				.returning({ id: activity.id, name: activity.name })
+				.all();
+			for (const item of created) {
+				activityByName.set(item.name.trim().toLowerCase(), item);
 				activitiesCreated++;
 			}
-			if (!act) {
-				skipped++;
-				continue;
-			}
+		}
 
-			const categoryNames = parseCategories(record.categories);
-			const effectiveCategoryNames = categoryNames.length > 0 ? categoryNames : ['Uncategorized'];
-			for (const catName of effectiveCategoryNames) {
-				const catKey = catName.toLowerCase();
-				let cat = categoryByName.get(catKey);
-				if (!cat) {
-					const created = await db
-						.insert(category)
-						.values({
-							name: catName,
-							color: DEFAULT_CATEGORY_COLOR,
-							icon: DEFAULT_CATEGORY_EMOJI,
-							userId
-						})
-						.returning({ id: category.id, name: category.name })
-						.get();
-					if (!created) continue;
-					cat = created;
-					categoryByName.set(catKey, created);
-					categoriesCreated++;
+		const newCategoryNames = new Map<string, string>();
+		for (const row of prepared) {
+			for (const name of row.categoryNames) {
+				const key = name.toLowerCase();
+				if (!categoryByName.has(key) && !newCategoryNames.has(key)) {
+					newCategoryNames.set(key, name);
 				}
+			}
+		}
+
+		let categoriesCreated = 0;
+		for (const names of chunk([...newCategoryNames.values()], INSERT_ROWS_PER_STATEMENT)) {
+			const created = await db
+				.insert(category)
+				.values(
+					names.map((name) => ({
+						name,
+						color: DEFAULT_CATEGORY_COLOR,
+						icon: DEFAULT_CATEGORY_EMOJI,
+						userId
+					}))
+				)
+				.returning({ id: category.id, name: category.name })
+				.all();
+			for (const item of created) {
+				categoryByName.set(item.name.trim().toLowerCase(), item);
+				categoriesCreated++;
+			}
+		}
+
+		const linksToCreate: Array<{ activityId: number; categoryId: number }> = [];
+		for (const row of prepared) {
+			const act = activityByName.get(row.activityKey);
+			if (!act) continue;
+
+			for (const name of row.categoryNames) {
+				const cat = categoryByName.get(name.toLowerCase());
 				if (!cat) continue;
 
 				const linkKey = `${act.id}:${cat.id}`;
-				if (!activityCategorySet.has(linkKey)) {
-					await db
-						.insert(activityCategory)
-						.values({ activityId: act.id, categoryId: cat.id })
-						.onConflictDoNothing();
-					activityCategorySet.add(linkKey);
-				}
+				if (activityCategorySet.has(linkKey)) continue;
+
+				activityCategorySet.add(linkKey);
+				linksToCreate.push({ activityId: act.id, categoryId: cat.id });
+			}
+		}
+
+		await runBatches(
+			db,
+			linksToCreate.map((link) =>
+				db.insert(activityCategory).values(link).onConflictDoNothing()
+			)
+		);
+
+		const sessionsToCreate: Array<typeof timeSession.$inferInsert> = [];
+		for (const row of prepared) {
+			const act = activityByName.get(row.activityKey);
+			if (!act) {
+				skipped++;
+				continue;
 			}
 
-			const key = sessionKey(act.id, startedAt, stoppedAt);
+			const key = sessionKey(act.id, row.startedAt, row.stoppedAt);
 			if (existingSessionKeys.has(key)) {
 				skipped++;
 				continue;
 			}
+			existingSessionKeys.add(key);
 
-			const durationSeconds = Math.max(
+			const duration = Math.max(
 				1,
-				Math.floor((stoppedAt.getTime() - startedAt.getTime()) / 1000)
+				Math.floor((row.stoppedAt.getTime() - row.startedAt.getTime()) / 1000)
 			);
 
-			await db.insert(timeSession).values({
+			sessionsToCreate.push({
 				activityId: act.id,
 				userId,
-				startedAt,
-				stoppedAt,
-				duration: durationSeconds,
+				startedAt: row.startedAt,
+				stoppedAt: row.stoppedAt,
+				duration,
 				isActive: false,
-				notes: record.comment?.trim() ? record.comment : null
+				notes: row.notes
 			});
-
-			existingSessionKeys.add(key);
-			imported++;
 		}
+
+		await runBatches(
+			db,
+			sessionsToCreate.map((values) => db.insert(timeSession).values(values))
+		);
 
 		await Promise.all([
 			getCategoriesWithActivities().refresh(),
@@ -267,6 +336,10 @@ export const importSessionsCsv = command(
 			requested(getSessionsForDate, 1).refreshAll()
 		]);
 
-		return { imported, skipped, activitiesCreated, categoriesCreated };
-	}
+		return {
+			imported: sessionsToCreate.length,
+			skipped,
+			activitiesCreated,
+			categoriesCreated
+		};	}
 );

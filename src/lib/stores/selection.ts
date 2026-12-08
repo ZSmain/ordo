@@ -88,23 +88,6 @@ function createSelectionStore() {
 			};
 		},
 
-		toggleCategory: (categoryId: string) => {
-			const current = selectionPersistedState.current;
-			const isSelected = current.selectedCategoryIds.includes(categoryId);
-			const selectedCategoryIds = isSelected
-				? current.selectedCategoryIds.filter((id) => id !== categoryId)
-				: [...current.selectedCategoryIds, categoryId];
-
-			selectionPersistedState.current = {
-				...current,
-				selectedCategoryIds,
-				filterMode:
-					!isSelected && selectedCategoryIds.length > 1 && current.filterMode === 'OR'
-						? 'AND'
-						: current.filterMode
-			};
-		},
-
 		setFilterMode: (mode: 'AND' | 'OR') => {
 			selectionPersistedState.current = {
 				...selectionPersistedState.current,

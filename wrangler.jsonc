@@ -34,7 +34,7 @@
 	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
 	 */
 	// "vars": {
-	// 	"BETTER_AUTH_URL": "https://ordo.workers.dev/"
+	// 	"ORIGIN": "https://ordo.workers.dev/"
 	// }
 	/**
 	 * Note: Use secrets to store sensitive data.

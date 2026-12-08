@@ -1,4 +1,5 @@
-export { default as ActivityHistoryDrawer } from './ActivityHistoryDrawer.svelte';
+export { default as ActivityCalendarHeatmap } from './ActivityCalendarHeatmap.svelte';
+export { default as ActivityGoalSummary } from './ActivityGoalSummary.svelte';
 export { default as ActivityStatisticsDrawer } from './ActivityStatisticsDrawer.svelte';
 export { default as ActivityStatsCard } from './ActivityStatsCard.svelte';
 export { default as CategoryStatsCard } from './CategoryStatsCard.svelte';

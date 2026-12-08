@@ -8,9 +8,14 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
-	import { CalendarDate, getLocalTimeZone } from '@internationalized/date';
+	import { CalendarDate } from '@internationalized/date';
 	import { ChevronDown, ChevronsUpDown, Clock } from '@lucide/svelte';
-	import { formatDuration } from '#lib/time/index.js';
+	import {
+		calendarDateToJSDate,
+		formatDuration,
+		formatShortDate,
+		jsDateToCalendarDate
+	} from '#lib/time/index.js';
 	import { toast } from 'svelte-sonner';
 
 	interface Activity {
@@ -39,10 +44,6 @@
 		};
 		onOpenChange: (open: boolean) => void;
 		onSessionUpdated: () => void;
-	}
-
-	function jsDateToCalendarDate(date: Date): CalendarDate {
-		return new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
 	}
 
 	function formatTimeForInput(date: Date): string {
@@ -84,19 +85,6 @@
 	});
 
 	let currentActivity = $derived(selectedActivity ?? initialSession.activity);
-
-	function calendarDateToJSDate(calendarDate: CalendarDate, timeStr: string): Date {
-		const [hours, minutes] = timeStr.split(':').map(Number);
-		return new Date(
-			calendarDate.year,
-			calendarDate.month - 1,
-			calendarDate.day,
-			hours,
-			minutes,
-			0,
-			0
-		);
-	}
 
 	function adjustTime(field: 'start' | 'end', minutes: number) {
 		const currentDateValue = field === 'start' ? startDateValue : endDateValue;
@@ -181,9 +169,8 @@
 
 	function getDurationColor(duration: number | null): string {
 		if (!duration || duration <= 0) return 'text-muted-foreground';
-		if (duration < 300) return 'text-orange-600';
-		if (duration < 3600) return 'text-blue-600';
-		return 'text-green-600';
+		if (duration < 300) return 'text-destructive';
+		return 'text-foreground';
 	}
 </script>
 
@@ -292,9 +279,7 @@
 					<Popover.Root bind:open={startPopoverOpen}>
 						<Popover.Trigger>
 							<Button variant="outline" class="justify-between font-normal" disabled={loading}>
-								{startDateValue
-									? startDateValue.toDate(getLocalTimeZone()).toLocaleDateString()
-									: 'Select date'}
+								{startDateValue ? formatShortDate(startDateValue) : 'Select date'}
 								<ChevronDown />
 							</Button>
 						</Popover.Trigger>
@@ -354,9 +339,7 @@
 					<Popover.Root bind:open={endPopoverOpen}>
 						<Popover.Trigger>
 							<Button variant="outline" class="justify-between font-normal" disabled={loading}>
-								{endDateValue
-									? endDateValue.toDate(getLocalTimeZone()).toLocaleDateString()
-									: 'Select date'}
+								{endDateValue ? formatShortDate(endDateValue) : 'Select date'}
 								<ChevronDown />
 							</Button>
 						</Popover.Trigger>

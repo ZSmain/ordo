@@ -28,14 +28,6 @@
 		showActivityForm = true;
 		isExpanded = false;
 	}
-
-	function handleCategoryCreated() {
-		isExpanded = false;
-	}
-
-	function handleActivityCreated() {
-		isExpanded = false;
-	}
 </script>
 
 <svelte:window onpointerdown={handleOutsideClick} />
@@ -98,6 +90,6 @@
 	</div>
 </div>
 
-<CreateCategory bind:open={showCategoryForm} onCategoryCreated={handleCategoryCreated} />
+<CreateCategory bind:open={showCategoryForm} />
 
-<CreateActivity bind:open={showActivityForm} onActivityCreated={handleActivityCreated} />
+<CreateActivity bind:open={showActivityForm} />

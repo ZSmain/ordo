@@ -1,3 +1,5 @@
+import { endOfDateKey, formatDateKey, startOfDateKey } from '#lib/goals/index.js';
+import { calendarDateToJSDate, formatLongDate, formatShortDate } from '#lib/time/index.js';
 import { CalendarDate, getDayOfWeek } from '@internationalized/date';
 
 export type StatsPeriod = 'day' | 'week' | 'month' | 'year';
@@ -36,14 +38,21 @@ export function getPeriodEnd(date: CalendarDate, period: StatsPeriod): CalendarD
 }
 
 export function toDateKey(date: CalendarDate): string {
-	const year = date.year;
-	const month = String(date.month).padStart(2, '0');
-	const day = String(date.day).padStart(2, '0');
-	return `${year}-${month}-${day}`;
+	return formatDateKey(date.year, date.month, date.day);
+}
+
+/**
+ * The start (inclusive) and end (exclusive) instants of a calendar day in the
+ * user's local timezone. Send these to the server instead of a date string so
+ * filtering does not depend on the server's timezone.
+ */
+export function getDayRange(date: CalendarDate): { start: Date; end: Date } {
+	const dateKey = toDateKey(date);
+	return { start: startOfDateKey(dateKey), end: endOfDateKey(dateKey) };
 }
 
 export function formatPeriodLabel(date: CalendarDate, period: StatsPeriod): string {
-	const jsDate = new Date(date.year, date.month - 1, date.day);
+	const jsDate = calendarDateToJSDate(date);
 	const todayDate = new Date();
 
 	switch (period) {
@@ -56,24 +65,17 @@ export function formatPeriodLabel(date: CalendarDate, period: StatsPeriod): stri
 			if (jsDate.toDateString() === yesterday.toDateString()) {
 				return 'Yesterday';
 			}
-			return jsDate.toLocaleDateString('en-US', {
-				weekday: 'long',
-				month: 'long',
-				day: 'numeric',
-				year: 'numeric'
-			});
+			return formatLongDate(date);
 		}
 		case 'week': {
 			const weekStart = getPeriodStart(date, 'week');
 			const weekEnd = getPeriodEnd(date, 'week');
-			const startJS = new Date(weekStart.year, weekStart.month - 1, weekStart.day);
-			const endJS = new Date(weekEnd.year, weekEnd.month - 1, weekEnd.day);
 
 			if (weekStart.year !== weekEnd.year) {
-				return `${startJS.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} - ${endJS.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+				return `${formatShortDate(weekStart)} - ${formatShortDate(weekEnd)}`;
 			}
 
-			return `${startJS.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${endJS.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+			return `${formatShortDate(weekStart, { includeYear: false })} - ${formatShortDate(weekEnd)}`;
 		}
 		case 'month':
 			return jsDate.toLocaleDateString('en-US', {

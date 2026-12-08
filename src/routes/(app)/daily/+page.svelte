@@ -5,10 +5,10 @@
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
-	import { toDateKey } from '#lib/stats/period.js';
+	import { getDayRange } from '#lib/stats/period.js';
 	import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
 	import { CalendarIcon, ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
-	import { formatDuration } from '#lib/time/index.js';
+	import { formatDuration, formatLongDate } from '#lib/time/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -19,34 +19,21 @@
 
 	const sessionsQuery = $derived.by(() => {
 		if (!data.user) return null;
-		const dateStr = toDateKey(selectedDateValue);
-		return getSessionsForDate({ date: dateStr });
+		const { start, end } = getDayRange(selectedDateValue);
+		return getSessionsForDate({ start: start.toISOString(), end: end.toISOString() });
 	});
 
-	function dateValueToJSDate(dateValue: CalendarDate): Date {
-		return new Date(dateValue.year, dateValue.month - 1, dateValue.day);
-	}
-
 	function formatDisplayDate(dateValue: CalendarDate) {
-		const jsDate = dateValueToJSDate(dateValue);
-		const todayDate = new Date();
-		// Use milliseconds to avoid mutable Date methods
-		const yesterday = new Date(todayDate.getTime() - 86400000);
-		const tomorrow = new Date(todayDate.getTime() + 86400000);
+		const todayDate = today(getLocalTimeZone());
 
-		if (jsDate.toDateString() === todayDate.toDateString()) {
+		if (dateValue.compare(todayDate) === 0) {
 			return 'Today';
-		} else if (jsDate.toDateString() === yesterday.toDateString()) {
+		} else if (dateValue.compare(todayDate.subtract({ days: 1 })) === 0) {
 			return 'Yesterday';
-		} else if (jsDate.toDateString() === tomorrow.toDateString()) {
+		} else if (dateValue.compare(todayDate.add({ days: 1 })) === 0) {
 			return 'Tomorrow';
 		} else {
-			return jsDate.toLocaleDateString('en-US', {
-				weekday: 'long',
-				year: 'numeric',
-				month: 'long',
-				day: 'numeric'
-			});
+			return formatLongDate(dateValue);
 		}
 	}
 

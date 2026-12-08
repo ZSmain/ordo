@@ -21,15 +21,13 @@
 	interface Props {
 		open: boolean;
 		onOpenChange?: (open: boolean) => void;
-		onActivityCreated?: () => void;
 	}
 
-	let { open = $bindable(), onOpenChange, onActivityCreated }: Props = $props();
+	let { open = $bindable(), onOpenChange }: Props = $props();
 
 	let activityForm = $state({
 		name: '',
 		icon: DEFAULT_ACTIVITY_EMOJI,
-		categoryId: 0,
 		dailyGoal: undefined as number | undefined,
 		weeklyGoal: undefined as number | undefined,
 		monthlyGoal: undefined as number | undefined
@@ -40,6 +38,9 @@
 	let isPending = $state(false);
 
 	const categoriesQuery = $derived.by(() => getCategoriesWithActivities());
+	const assignableCategories = $derived.by(() =>
+		(categoriesQuery.current ?? []).filter((category) => category.id !== 0)
+	);
 
 	async function handleCreateActivity() {
 		if (!activityForm.name.trim() || selectedCategoryIds.length === 0 || isPending) return;
@@ -61,8 +62,6 @@
 
 			open = false;
 			onOpenChange?.(false);
-
-			onActivityCreated?.();
 		} catch (error) {
 			console.error('Failed to create activity:', error);
 			toast.error('Failed to create activity. Please try again.');
@@ -75,7 +74,6 @@
 		activityForm = {
 			name: '',
 			icon: DEFAULT_ACTIVITY_EMOJI,
-			categoryId: 0,
 			dailyGoal: undefined,
 			weeklyGoal: undefined,
 			monthlyGoal: undefined
@@ -113,7 +111,7 @@
 
 				<div class="space-y-2">
 					<Label for="activity-category">Categories</Label>
-					{#if categoriesQuery.current?.length}
+					{#if assignableCategories.length}
 						<ToggleGroup
 							type="multiple"
 							bind:value={selectedCategoryIds}
@@ -121,7 +119,7 @@
 							spacing={2}
 							class="flex w-full flex-row flex-wrap gap-2 rounded-none"
 						>
-							{#each categoriesQuery.current as category (category.id)}
+							{#each assignableCategories as category (category.id)}
 								<ToggleGroupItem
 									value={String(category.id)}
 									aria-label={`Toggle ${category.name}`}

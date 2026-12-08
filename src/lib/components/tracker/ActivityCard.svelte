@@ -177,7 +177,7 @@
 			<span class="flex w-full min-w-0 items-center gap-x-1 text-sm font-medium text-foreground">
 				<span class="truncate" title={activity.name}>{activity.name}</span>
 				{#if activity.favorite && showFavoriteStar}
-					<Star class="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
+					<Star class="size-3.5 shrink-0 fill-primary text-primary" aria-hidden="true" />
 				{/if}
 			</span>
 

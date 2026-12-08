@@ -4,45 +4,27 @@
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
-	import { toDateKey } from '#lib/goals/index.js';
+	import {
+		addDays,
+		formatDateKey,
+		monthBounds,
+		parseDateKey,
+		todayDateKey,
+		toDateKey,
+		weekBounds
+	} from '#lib/goals/index.js';
 	import { formatDuration } from '#lib/time/index.js';
 	import { Calendar, ChartBar, ChevronDown, Timer } from '@lucide/svelte';
-	import { scaleBand, scaleQuantize } from 'd3-scale';
+	import { scaleBand } from 'd3-scale';
 	import { BarChart } from 'layerchart';
 	import { cubicInOut } from 'svelte/easing';
 	import { getActivityStatistics } from '../../../routes/(app)/stats/stats.remote';
+	import ActivityCalendarHeatmap from './ActivityCalendarHeatmap.svelte';
 
 	interface ActivityInfo {
 		id: number;
 		name: string;
 		icon: string;
-	}
-
-	interface CalendarChartPoint {
-		label: string;
-		duration: number;
-		bucketKey: string;
-		date: Date;
-	}
-
-	interface CalendarHeatmapCell {
-		key: string;
-		column: number;
-		row: number;
-		date: Date;
-		duration: number;
-		fill: string;
-		border: string;
-		tooltip: string;
-		isActive: boolean;
-		goalHit: boolean | null;
-	}
-
-	interface CalendarHeatmapMonth {
-		key: string;
-		label: string;
-		weekCount: number;
-		cells: CalendarHeatmapCell[];
 	}
 
 	interface Props {
@@ -97,31 +79,12 @@
 	const chartConfig = {
 		duration: { label: 'Time', color: 'var(--chart-1)' }
 	} satisfies Chart.ChartConfig;
-	let todayUtc = $derived.by(() => {
+
+	let todayStart = $derived.by(() => {
 		// Reading `open` intentionally refreshes the reference date each time the drawer opens.
 		void open;
-		return startOfUtcDay(new Date());
+		return parseDateKey(todayDateKey());
 	});
-	const currentCalendarYear = $derived(todayUtc.getUTCFullYear());
-	const calendarYearStart = $derived(new Date(Date.UTC(currentCalendarYear, 0, 1)));
-	const calendarYearStartKey = $derived(toDateKey(calendarYearStart));
-	const calendarYearTodayKey = $derived(toDateKey(todayUtc));
-	const calendarCellSize = 14;
-	const calendarCellGap = 3;
-	const calendarActiveColorRange = [
-		'color-mix(in oklab, var(--color-duration) 22%, var(--background))',
-		'color-mix(in oklab, var(--color-duration) 38%, var(--background))',
-		'color-mix(in oklab, var(--color-duration) 54%, var(--background))',
-		'color-mix(in oklab, var(--color-duration) 72%, var(--background))',
-		'color-mix(in oklab, var(--color-duration) 92%, var(--background))'
-	];
-	const calendarInactiveFill = 'color-mix(in oklab, var(--muted) 86%, var(--background))';
-	const calendarInactiveBorder = 'color-mix(in oklab, var(--border) 68%, transparent)';
-	const weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-	function startOfUtcDay(date: Date): Date {
-		return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-	}
 
 	let effectiveGranularity = $derived.by(() => {
 		const availableGranularities = granularityOptions[selectedPeriod];
@@ -130,186 +93,24 @@
 	});
 
 	function getDateRange(period: PeriodType): { startDate?: string; endDate?: string } {
-		const today = todayUtc;
+		const today = toDateKey(todayStart);
 
 		switch (period) {
-			case 'year': {
-				const startOfYear = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
+			case 'year':
 				return {
-					startDate: toDateKey(startOfYear),
-					endDate: toDateKey(today)
+					startDate: formatDateKey(todayStart.getFullYear(), 1, 1),
+					endDate: today
 				};
-			}
-			case 'month': {
-				const startOfMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
-				return {
-					startDate: toDateKey(startOfMonth),
-					endDate: toDateKey(today)
-				};
-			}
-			case 'week': {
-				const dayOfWeek = today.getUTCDay();
-				const daysToSubtract = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-				const startOfWeek = new Date(
-					Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - daysToSubtract)
-				);
-				return {
-					startDate: toDateKey(startOfWeek),
-					endDate: toDateKey(today)
-				};
-			}
-			case 'last7': {
-				const sevenDaysAgo = new Date(
-					Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 6)
-				);
-				return {
-					startDate: toDateKey(sevenDaysAgo),
-					endDate: toDateKey(today)
-				};
-			}
+			case 'month':
+				return { startDate: monthBounds(today).start, endDate: today };
+			case 'week':
+				return { startDate: weekBounds(today).start, endDate: today };
+			case 'last7':
+				return { startDate: addDays(today, -6), endDate: today };
 			case 'all':
 			default:
 				return {};
 		}
-	}
-
-	function getWeekOffset(start: Date, end: Date): number {
-		const millisecondsPerWeek = 7 * 24 * 60 * 60 * 1000;
-		return Math.floor((end.getTime() - start.getTime()) / millisecondsPerWeek);
-	}
-
-	function addUtcDays(date: Date, days: number): Date {
-		return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + days));
-	}
-
-	function startOfUtcWeek(date: Date): Date {
-		const dayOfWeek = date.getUTCDay();
-		const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-		return addUtcDays(date, -daysSinceMonday);
-	}
-
-	function endOfUtcWeek(date: Date): Date {
-		return addUtcDays(startOfUtcWeek(date), 6);
-	}
-
-	function formatCalendarMonthLabel(date: Date): string {
-		return date.toLocaleDateString('en-US', {
-			month: 'short',
-			timeZone: 'UTC'
-		});
-	}
-
-	function formatCalendarCellTooltip(
-		date: Date,
-		duration: number,
-		goalHit: boolean | null
-	): string {
-		const dateLabel = date.toLocaleDateString('en-US', {
-			month: 'short',
-			day: 'numeric',
-			year: 'numeric',
-			timeZone: 'UTC'
-		});
-
-		const timePart =
-			duration > 0 ? `${dateLabel}: ${formatDuration(duration)}` : `${dateLabel}: No activity`;
-
-		if (goalHit === null) return timePart;
-		return `${timePart} · Goal ${goalHit ? 'hit' : 'miss'}`;
-	}
-
-	function goalProgressLabel(
-		durationSeconds: number,
-		goalMinutes: number | null | undefined
-	): string {
-		const tracked = formatDuration(durationSeconds);
-		if (goalMinutes == null || goalMinutes <= 0) return tracked;
-		return `${tracked} / ${formatDuration(goalMinutes * 60)}`;
-	}
-
-	let statisticsQuery = $derived.by(() => {
-		if (!open || !activity) return null;
-
-		const { startDate, endDate } = getDateRange(selectedPeriod);
-		return getActivityStatistics({
-			activityId: activity.id,
-			startDate,
-			endDate,
-			granularity: effectiveGranularity
-		});
-	});
-
-	let calendarStatisticsQuery = $derived.by(() => {
-		if (!open || !activity) return null;
-
-		return getActivityStatistics({
-			activityId: activity.id,
-			startDate: calendarYearStartKey,
-			endDate: calendarYearTodayKey,
-			granularity: 'daily'
-		});
-	});
-
-	let calendarChartData = $derived.by(() => {
-		const chartData = calendarStatisticsQuery?.current?.chartData ?? [];
-
-		return chartData
-			.filter(
-				(entry): entry is { label: string; duration: number; bucketKey: string } =>
-					typeof entry.bucketKey === 'string' && entry.bucketKey.length === 10
-			)
-			.map(
-				(entry) =>
-					({
-						...entry,
-						date: new Date(`${entry.bucketKey}T00:00:00.000Z`)
-					}) satisfies CalendarChartPoint
-			);
-	});
-
-	let calendarMaxDuration = $derived.by(() =>
-		calendarChartData.reduce(
-			(maxDuration: number, entry: CalendarChartPoint) => Math.max(maxDuration, entry.duration),
-			0
-		)
-	);
-
-	let calendarMinPositiveDuration = $derived.by(() => {
-		let minDuration = Number.POSITIVE_INFINITY;
-
-		for (const entry of calendarChartData) {
-			if (entry.duration > 0) {
-				minDuration = Math.min(minDuration, entry.duration);
-			}
-		}
-
-		return Number.isFinite(minDuration) ? minDuration : 0;
-	});
-
-	let calendarSummary = $derived(calendarStatisticsQuery?.current ?? null);
-	let calendarRecordCount = $derived(calendarSummary?.totalSessions ?? 0);
-	let calendarTrackedDuration = $derived(calendarSummary?.totalDuration ?? 0);
-	let calendarActiveDays = $derived(calendarChartData.filter((entry) => entry.duration > 0).length);
-
-	let calendarColorScale = $derived.by(() =>
-		calendarMaxDuration > 0 && calendarMaxDuration !== calendarMinPositiveDuration
-			? scaleQuantize<string>()
-					.domain([calendarMinPositiveDuration, calendarMaxDuration])
-					.range(calendarActiveColorRange)
-			: null
-	);
-
-	function getCalendarCellFill(duration: number): string {
-		if (duration <= 0) return calendarInactiveFill;
-		if (!calendarColorScale) return calendarActiveColorRange[calendarActiveColorRange.length - 1];
-
-		return calendarColorScale(duration);
-	}
-
-	function getCalendarCellBorder(duration: number): string {
-		return duration > 0
-			? 'color-mix(in oklab, var(--color-duration) 42%, var(--background))'
-			: calendarInactiveBorder;
 	}
 
 	function formatDateTime(date: Date | string | null | undefined): string {
@@ -324,6 +125,18 @@
 		});
 	}
 
+	let statisticsQuery = $derived.by(() => {
+		if (!open || !activity) return null;
+
+		const { startDate, endDate } = getDateRange(selectedPeriod);
+		return getActivityStatistics({
+			activityId: activity.id,
+			startDate,
+			endDate,
+			granularity: effectiveGranularity
+		});
+	});
+
 	let currentPeriodLabel = $derived(
 		periodOptions.find((p) => p.value === selectedPeriod)?.label || 'This Year'
 	);
@@ -337,121 +150,6 @@
 		selectedPeriod = period;
 		selectedGranularity = defaultGranularity[period];
 	}
-
-	function formatCalendarSummaryDate(date: Date | string | null | undefined): string {
-		if (!date) return 'No activity yet';
-		const value = typeof date === 'string' ? new Date(date) : date;
-		if (Number.isNaN(value.getTime())) return 'No activity yet';
-
-		return value.toLocaleDateString('en-US', {
-			month: 'short',
-			day: 'numeric',
-			year: 'numeric',
-			timeZone: 'UTC'
-		});
-	}
-
-	let calendarGoalHits = $derived(
-		(calendarStatisticsQuery?.current?.goalSummary?.dailyGoalHits ?? {}) as Record<string, boolean>
-	);
-
-	let calendarGoalSummary = $derived(calendarStatisticsQuery?.current?.goalSummary ?? null);
-
-	let calendarVisibleStart = $derived.by(() => {
-		const hasGoalHits = Object.keys(calendarGoalHits).length > 0;
-		if (calendarChartData.length === 0 && !hasGoalHits) return null;
-
-		const candidateDates: Date[] = [];
-		for (const entry of calendarChartData) {
-			if (entry.duration > 0) candidateDates.push(entry.date);
-		}
-
-		if (candidateDates.length === 0 && hasGoalHits) {
-			for (const key of Object.keys(calendarGoalHits)) {
-				const date = new Date(`${key}T00:00:00.000Z`);
-				if (!Number.isNaN(date.getTime())) candidateDates.push(date);
-			}
-		}
-
-		candidateDates.sort((a, b) => a.getTime() - b.getTime());
-		const firstActiveDate = candidateDates[0];
-		if (!firstActiveDate) return calendarYearStart;
-
-		return new Date(Date.UTC(firstActiveDate.getUTCFullYear(), firstActiveDate.getUTCMonth(), 1));
-	});
-
-	let calendarRangeLabel = $derived.by(() => {
-		if (!calendarVisibleStart) return '';
-		return `From ${formatCalendarSummaryDate(calendarVisibleStart)}`;
-	});
-
-	let calendarMonthSections = $derived.by(() => {
-		// Render the year grid even with no sessions so goal misses still show when goals exist
-		const hasGoalHits = Object.keys(calendarGoalHits).length > 0;
-		if (!calendarVisibleStart && calendarChartData.length === 0 && !hasGoalHits) {
-			return [] as CalendarHeatmapMonth[];
-		}
-
-		const visibleStart = calendarVisibleStart ?? calendarYearStart;
-		const durationByDate = new Map(
-			calendarChartData.map((entry) => [toDateKey(entry.date), entry.duration])
-		);
-		const sections: CalendarHeatmapMonth[] = [];
-
-		for (
-			let monthCursor = new Date(
-				Date.UTC(visibleStart.getUTCFullYear(), visibleStart.getUTCMonth(), 1)
-			);
-			monthCursor.getTime() <= todayUtc.getTime();
-			monthCursor = new Date(
-				Date.UTC(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth() + 1, 1)
-			)
-		) {
-			const monthStart = new Date(
-				Date.UTC(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth(), 1)
-			);
-			const monthEnd = new Date(
-				Date.UTC(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth() + 1, 0)
-			);
-			const visibleMonthStart = monthStart;
-			const visibleMonthEnd = monthEnd;
-			const gridStart = startOfUtcWeek(visibleMonthStart);
-			const gridEnd = endOfUtcWeek(visibleMonthEnd);
-			const cells: CalendarHeatmapCell[] = [];
-
-			for (
-				let day = visibleMonthStart;
-				day.getTime() <= visibleMonthEnd.getTime();
-				day = addUtcDays(day, 1)
-			) {
-				const key = toDateKey(day);
-				const duration = durationByDate.get(key) ?? 0;
-				const goalHit = key in calendarGoalHits ? calendarGoalHits[key] : null;
-
-				cells.push({
-					key,
-					column: getWeekOffset(gridStart, day) + 1,
-					row: ((day.getUTCDay() + 6) % 7) + 1,
-					date: day,
-					duration,
-					fill: getCalendarCellFill(duration),
-					border: getCalendarCellBorder(duration),
-					tooltip: formatCalendarCellTooltip(day, duration, goalHit),
-					isActive: duration > 0,
-					goalHit
-				});
-			}
-
-			sections.push({
-				key: toDateKey(monthStart).slice(0, 7),
-				label: formatCalendarMonthLabel(monthStart),
-				weekCount: getWeekOffset(gridStart, gridEnd) + 1,
-				cells
-			});
-		}
-
-		return sections;
-	});
 </script>
 
 <Drawer.Root {open} {onOpenChange}>
@@ -528,178 +226,8 @@
 							{@const statistics = statisticsQuery.current}
 							{#if statistics}
 								{@const chartData = statistics.chartData}
-								{@const hasCalendarData =
-									calendarChartData.length > 0 || calendarMonthSections.length > 0}
 
-								<div class="rounded-lg border bg-card p-4">
-									{#if calendarStatisticsQuery?.loading}
-										<div class="py-8 text-center">
-											<p class="text-sm text-muted-foreground">Loading yearly activity...</p>
-										</div>
-									{:else if calendarStatisticsQuery?.error}
-										<div class="py-8 text-center">
-											<p class="text-sm text-destructive">Failed to load yearly activity.</p>
-										</div>
-									{:else if hasCalendarData}
-										<div class="mb-4">
-											<div>
-												<p
-													class="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground uppercase"
-												>
-													This Year
-												</p>
-												<div class="mt-1 flex items-baseline gap-2">
-													<span class="text-4xl leading-none font-semibold">
-														{calendarRecordCount}
-													</span>
-													<span class="text-sm text-muted-foreground">records</span>
-												</div>
-												<p class="mt-1 text-xs text-muted-foreground">
-													{calendarRangeLabel}
-												</p>
-											</div>
-										</div>
-										<div class="flex items-start gap-3">
-											<div class="grid shrink-0 gap-0.75 pt-6 text-[11px] text-muted-foreground">
-												{#each weekdayLabels as label, index (`${label}-${index}`)}
-													<div
-														class="flex items-center justify-end"
-														style={`height: ${calendarCellSize}px;`}
-													>
-														{label}
-													</div>
-												{/each}
-											</div>
-											<ScrollArea orientation="horizontal" class="w-full min-w-0 pb-4" dir="rtl">
-												<Chart.Container
-													config={chartConfig}
-													class="aspect-auto h-auto min-w-max shrink-0"
-												>
-													<div class="flex min-w-max items-start gap-3 [direction:ltr]">
-														{#each calendarMonthSections as month (month.key)}
-															<div class="space-y-2">
-																<p class="ps-0.5 text-[11px] font-medium text-muted-foreground/80">
-																	{month.label}
-																</p>
-																<div
-																	class="grid"
-																	style={`grid-template-rows: repeat(7, ${calendarCellSize}px); grid-template-columns: repeat(${month.weekCount}, ${calendarCellSize}px); gap: ${calendarCellGap}px;`}
-																>
-																	{#each month.cells as cell (cell.key)}
-																		<div
-																			class="relative rounded-sm border"
-																			style={`grid-column: ${cell.column}; grid-row: ${cell.row}; width: ${calendarCellSize}px; height: ${calendarCellSize}px; background-color: ${cell.fill}; border-color: ${cell.border}; opacity: ${cell.isActive ? 1 : 0.72};`}
-																			title={cell.tooltip}
-																			aria-label={cell.tooltip}
-																		>
-																			{#if cell.goalHit !== null}
-																				<span
-																					class="pointer-events-none absolute -inset-e-0.5 -top-0.5 block h-1.5 w-1.5 rounded-full ring-1 ring-background {cell.goalHit
-																						? 'bg-emerald-500'
-																						: 'bg-rose-500'}"
-																					aria-hidden="true"
-																				></span>
-																			{/if}
-																		</div>
-																	{/each}
-																</div>
-															</div>
-														{/each}
-													</div>
-												</Chart.Container>
-											</ScrollArea>
-										</div>
-										<div
-											class="mt-4 grid gap-1 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-3"
-										>
-											<span>{calendarActiveDays} active days</span>
-											<span>{formatDuration(calendarTrackedDuration)} tracked</span>
-											<span>{formatDuration(calendarMaxDuration)} peak day</span>
-										</div>
-										{#if Object.keys(calendarGoalHits).length > 0}
-											<div
-												class="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
-											>
-												<span class="inline-flex items-center gap-1.5">
-													<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-													Goal hit
-												</span>
-												<span class="inline-flex items-center gap-1.5">
-													<span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
-													Goal miss
-												</span>
-											</div>
-										{/if}
-									{:else}
-										<div class="py-8 text-center">
-											<p class="text-sm text-muted-foreground">
-												No tracked time for {currentCalendarYear} yet.
-											</p>
-										</div>
-									{/if}
-								</div>
-
-								{#if calendarGoalSummary && (calendarGoalSummary.activeGoal || calendarGoalSummary.week.dailyGoalDays > 0 || calendarGoalSummary.month.dailyGoalDays > 0 || calendarGoalSummary.week.goalMinutes != null || calendarGoalSummary.month.goalMinutes != null)}
-									<div class="rounded-lg border bg-card p-4">
-										<h3 class="mb-3 text-sm font-medium text-muted-foreground">Goals</h3>
-										<div class="grid gap-3 sm:grid-cols-2">
-											<div class="rounded-lg bg-muted/50 p-3">
-												<div class="flex items-center justify-between gap-2">
-													<p class="text-xs font-medium text-muted-foreground">This week</p>
-													{#if calendarGoalSummary.week.goalHit !== null}
-														<span
-															class="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase {calendarGoalSummary
-																.week.goalHit
-																? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-																: 'bg-rose-500/15 text-rose-700 dark:text-rose-400'}"
-														>
-															{calendarGoalSummary.week.goalHit ? 'Hit' : 'Miss'}
-														</span>
-													{/if}
-												</div>
-												<p class="mt-1 text-sm font-semibold tabular-nums">
-													{goalProgressLabel(
-														calendarGoalSummary.week.durationSeconds,
-														calendarGoalSummary.week.goalMinutes
-													)}
-												</p>
-												{#if calendarGoalSummary.week.dailyGoalDays > 0}
-													<p class="mt-1 text-xs text-muted-foreground">
-														{calendarGoalSummary.week.dailyHits}/{calendarGoalSummary.week
-															.dailyGoalDays} daily goals hit
-													</p>
-												{/if}
-											</div>
-											<div class="rounded-lg bg-muted/50 p-3">
-												<div class="flex items-center justify-between gap-2">
-													<p class="text-xs font-medium text-muted-foreground">This month</p>
-													{#if calendarGoalSummary.month.goalHit !== null}
-														<span
-															class="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase {calendarGoalSummary
-																.month.goalHit
-																? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-																: 'bg-rose-500/15 text-rose-700 dark:text-rose-400'}"
-														>
-															{calendarGoalSummary.month.goalHit ? 'Hit' : 'Miss'}
-														</span>
-													{/if}
-												</div>
-												<p class="mt-1 text-sm font-semibold tabular-nums">
-													{goalProgressLabel(
-														calendarGoalSummary.month.durationSeconds,
-														calendarGoalSummary.month.goalMinutes
-													)}
-												</p>
-												{#if calendarGoalSummary.month.dailyGoalDays > 0}
-													<p class="mt-1 text-xs text-muted-foreground">
-														{calendarGoalSummary.month.dailyHits}/{calendarGoalSummary.month
-															.dailyGoalDays} daily goals hit
-													</p>
-												{/if}
-											</div>
-										</div>
-									</div>
-								{/if}
+								<ActivityCalendarHeatmap {open} activityId={activity?.id ?? null} />
 
 								{#if statistics.totalSessions === 0 && chartData.length === 0}
 									<div class="py-4 text-center">
@@ -798,9 +326,9 @@
 										<div class="grid grid-cols-2 gap-3">
 											<div class="flex items-center gap-3">
 												<div
-													class="flex h-9 w-9 items-center justify-center rounded-lg bg-green-500/10"
+													class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10"
 												>
-													<Timer class="h-4 w-4 text-green-600" />
+													<Timer class="h-4 w-4 text-primary" />
 												</div>
 												<div>
 													<p class="text-sm font-medium">
@@ -810,10 +338,8 @@
 												</div>
 											</div>
 											<div class="flex items-center gap-3">
-												<div
-													class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10"
-												>
-													<Timer class="h-4 w-4 text-blue-600" />
+												<div class="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
+													<Timer class="h-4 w-4 text-muted-foreground" />
 												</div>
 												<div>
 													<p class="text-sm font-medium">

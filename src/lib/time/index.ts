@@ -1,1 +1,9 @@
-export { formatDuration, formatTime, formatTimeRange } from './utils';
+export {
+	calendarDateToJSDate,
+	formatDuration,
+	formatLongDate,
+	formatShortDate,
+	formatTime,
+	formatTimeRange,
+	jsDateToCalendarDate
+} from './utils';

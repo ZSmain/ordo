@@ -17,10 +17,9 @@
 	interface Props {
 		value: string;
 		onSelect: (emoji: string) => void;
-		class?: string;
 	}
 
-	let { value, onSelect, class: className = '' }: Props = $props();
+	let { value, onSelect }: Props = $props();
 
 	let open = $state(false);
 	let searchQuery = $state('');
@@ -63,7 +62,7 @@
 	<Popover.Trigger>
 		<Button
 			variant="outline"
-			class="h-9 w-9 rounded-md text-lg transition-colors hover:border-primary {className}"
+			class="h-9 w-9 rounded-md text-lg transition-colors hover:border-primary"
 			aria-label="Select icon"
 		>
 			{value}

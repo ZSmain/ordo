@@ -1,3 +1,4 @@
+import { UNCATEGORIZED_CATEGORY_COLOR } from '#lib/constants/category-colors.js';
 import { activityCategory, category } from '#lib/server/db/schema.js';
 import type { CategoryDto } from '#lib/tracker/dtos.js';
 import { eq, inArray } from 'drizzle-orm';
@@ -16,7 +17,7 @@ export type CategoryWithActivities<TActivity extends { categories: ActivityCateg
 export const UNCATEGORIZED_ACTIVITY_CATEGORY: ActivityCategoryDetails = {
 	id: 0,
 	name: 'Uncategorized',
-	color: '#6B7280',
+	color: UNCATEGORIZED_CATEGORY_COLOR,
 	icon: '📂'
 };
 
@@ -99,12 +100,23 @@ export function hydrateActivitiesWithCategories<TActivity extends { id: number }
 export function groupActivitiesByCategory<
 	TActivity extends { categories: ActivityCategoryDetails[] }
 >(categories: CategoryDto[], activities: TActivity[]): Array<CategoryWithActivities<TActivity>> {
-	return categories.map((item) => ({
+	const grouped: Array<CategoryWithActivities<TActivity>> = categories.map((item) => ({
 		...item,
 		activities: activities.filter((activity) =>
 			activity.categories.some((activityCategory) => activityCategory.id === item.id)
 		)
 	}));
+
+	const uncategorizedActivities = activities.filter((activity) => activity.categories.length === 0);
+
+	if (uncategorizedActivities.length > 0) {
+		grouped.push({
+			...UNCATEGORIZED_ACTIVITY_CATEGORY,
+			activities: uncategorizedActivities
+		});
+	}
+
+	return grouped;
 }
 
 export function getRepresentativeCategory(
