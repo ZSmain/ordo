@@ -1,0 +1,1 @@
+export const SESSION_NOTES_MAX_LENGTH = 2000;

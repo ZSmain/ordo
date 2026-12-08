@@ -1,4 +1,5 @@
 import { getActiveSession, startTimerSession, stopTimerSession } from '#lib/api/data.remote.js';
+import type { StartedSessionDto, StoppedSessionDto } from '#lib/tracker/dtos.js';
 import { toast } from 'svelte-sonner';
 import { restoreTimerFromDatabase, timerStore, type TimerState } from './timer';
 
@@ -12,6 +13,11 @@ type RedirectLike = {
 	status: number;
 	location: string;
 };
+
+export type ToggleSessionResult =
+	| { kind: 'started'; session: StartedSessionDto }
+	| { kind: 'stopped'; session: StoppedSessionDto }
+	| null;
 
 let latestOperationId = 0;
 let mutationChain: Promise<unknown> = Promise.resolve();
@@ -51,7 +57,8 @@ function createOptimisticActiveSession({
 			id: -1,
 			activityId,
 			startedAt: now,
-			isActive: true
+			isActive: true,
+			notes: null
 		},
 		activity: {
 			id: activityId,
@@ -68,7 +75,8 @@ function isSameTimerState(nextState: TimerState) {
 	return (
 		timerStore.current.isActive === nextState.isActive &&
 		timerStore.current.sessionId === nextState.sessionId &&
-		timerStore.current.activityId === nextState.activityId
+		timerStore.current.activityId === nextState.activityId &&
+		timerStore.current.notes === nextState.notes
 	);
 }
 
@@ -114,7 +122,7 @@ async function reconcile() {
 	}
 }
 
-async function start(input: TrackerSessionInput) {
+async function start(input: TrackerSessionInput): Promise<StartedSessionDto | null> {
 	const operationId = nextOperationId();
 	const previousState = snapshotTimerState();
 
@@ -129,6 +137,8 @@ async function start(input: TrackerSessionInput) {
 			if (isCurrentOperation(operationId)) {
 				timerStore.updateSessionId(session.id);
 			}
+
+			return session;
 		} catch (error) {
 			if (isRedirect(error)) {
 				throw error;
@@ -140,29 +150,35 @@ async function start(input: TrackerSessionInput) {
 				timerStore.set(previousState);
 				toast.error('Failed to start timer. Please check your connection and try again.');
 			}
+
+			return null;
 		}
 	});
 }
 
-async function stop() {
+async function stop(): Promise<StoppedSessionDto | null> {
 	const operationId = nextOperationId();
 	const previousState = snapshotTimerState();
 
 	timerStore.stopTimer();
 
 	if (!previousState.isActive) {
-		return;
+		return null;
 	}
 
 	return queueMutation(async () => {
 		const sessionId = await resolveSessionIdForStop(previousState);
 
 		if (!sessionId || sessionId <= 0) {
-			return;
+			return null;
 		}
 
 		try {
-			await stopTimerSession({ sessionId }).updates(getActiveSession().withOverride(() => null));
+			const session = await stopTimerSession({ sessionId }).updates(
+				getActiveSession().withOverride(() => null)
+			);
+
+			return session;
 		} catch (error) {
 			if (isRedirect(error)) {
 				throw error;
@@ -174,16 +190,20 @@ async function stop() {
 				timerStore.set(previousState);
 				toast.error('Failed to stop timer. Please try again.');
 			}
+
+			return null;
 		}
 	});
 }
 
-async function toggle(input: TrackerSessionInput) {
+async function toggle(input: TrackerSessionInput): Promise<ToggleSessionResult> {
 	if (timerStore.current.isActive && timerStore.current.activityId === input.activityId) {
-		return stop();
+		const session = await stop();
+		return session ? { kind: 'stopped', session } : null;
 	}
 
-	return start(input);
+	const session = await start(input);
+	return session ? { kind: 'started', session } : null;
 }
 
 export const trackerSessionController = {

@@ -12,6 +12,7 @@
 		EmptyState,
 		FavoriteActivities,
 		FloatingAddButton,
+		SessionNoteDialog,
 		Timer
 	} from '#lib/components/tracker/index.js';
 	import ActivityCard from '#lib/components/tracker/ActivityCard.svelte';
@@ -19,11 +20,14 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import {
+		calculateElapsedTime,
 		selectionStore,
 		timerStore,
 		trackerSessionController,
 		trackerTabPersistedState
 	} from '#lib/stores/index.js';
+	import { formatDuration } from '#lib/time/index.js';
+	import { toast } from 'svelte-sonner';
 	import type { TrackerTab } from '#lib/stores/tracker-view.js';
 	import {
 		projectFavoriteActivities,
@@ -34,6 +38,16 @@
 
 	let showCreateCategory = $state(false);
 	let showCreateActivity = $state(false);
+
+	type EndedSessionPrompt = {
+		sessionId: number;
+		activityName: string;
+		categoryName: string;
+		durationSeconds: number;
+		initialNotes: string;
+	};
+
+	let notePrompt = $state<EndedSessionPrompt | null>(null);
 
 	const currentTab = $derived(trackerTabPersistedState.current);
 
@@ -66,20 +80,74 @@
 		selectionStore.reset();
 	}
 
-	function stopTimer() {
-		if (!user?.id) return;
+	function captureEndedSession(): EndedSessionPrompt | null {
+		const active = timerStore.current;
+		if (!active.isActive) return null;
 
-		void trackerSessionController.stop();
+		return {
+			sessionId: active.sessionId ?? -1,
+			activityName: active.activityName,
+			categoryName: active.categoryName,
+			durationSeconds: calculateElapsedTime(active),
+			initialNotes: active.notes ?? ''
+		};
 	}
 
-	function handleActivitySelect(activityId: number, categoryName: string, activityName: string) {
+	function buildNotePrompt(
+		stopped: { id: number; duration: number | null; notes: string | null },
+		ended: EndedSessionPrompt
+	): EndedSessionPrompt {
+		return {
+			sessionId: stopped.id,
+			activityName: ended.activityName,
+			categoryName: ended.categoryName,
+			durationSeconds: stopped.duration ?? ended.durationSeconds,
+			initialNotes: stopped.notes ?? ended.initialNotes
+		};
+	}
+
+	async function stopTimer() {
 		if (!user?.id) return;
 
-		void trackerSessionController.toggle({
+		const ended = captureEndedSession();
+		const stopped = await trackerSessionController.stop();
+
+		if (stopped && ended) {
+			notePrompt = buildNotePrompt(stopped, ended);
+		}
+	}
+
+	async function handleActivitySelect(
+		activityId: number,
+		categoryName: string,
+		activityName: string
+	) {
+		if (!user?.id) return;
+
+		const ended = captureEndedSession();
+		const result = await trackerSessionController.toggle({
 			activityId,
 			categoryName,
 			activityName
 		});
+
+		if (!result || !ended) return;
+
+		if (result.kind === 'stopped') {
+			notePrompt = buildNotePrompt(result.session, ended);
+		} else if (result.kind === 'started' && ended.sessionId > 0) {
+			toast(`${ended.activityName} ended`, {
+				id: 'ended-session-note-prompt',
+				description: formatDuration(ended.durationSeconds),
+				duration: Infinity,
+				action: {
+					label: ended.initialNotes.trim() ? 'Edit note' : 'Add note',
+					onClick: () => {
+						notePrompt = ended;
+					}
+				}
+			});
+		}
 	}
 
 	function handleVisibilityChange() {
@@ -242,6 +310,19 @@
 <CreateCategory bind:open={showCreateCategory} />
 
 <CreateActivity bind:open={showCreateActivity} />
+
+{#if notePrompt}
+	<SessionNoteDialog
+		sessionId={notePrompt.sessionId}
+		activityName={notePrompt.activityName}
+		categoryName={notePrompt.categoryName}
+		durationSeconds={notePrompt.durationSeconds}
+		initialNotes={notePrompt.initialNotes}
+		onClose={() => {
+			notePrompt = null;
+		}}
+	/>
+{/if}
 
 <style>
 	.content-panel {

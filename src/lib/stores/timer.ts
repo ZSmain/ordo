@@ -8,6 +8,7 @@ export interface TimerState {
 	activityId: number | null;
 	sessionId: number | null;
 	startTime: number | null;
+	notes: string;
 }
 
 const defaultTimerState: TimerState = {
@@ -16,7 +17,8 @@ const defaultTimerState: TimerState = {
 	activityName: '',
 	activityId: null,
 	sessionId: null,
-	startTime: null
+	startTime: null,
+	notes: ''
 };
 
 export const timerPersistedState = new PersistedState('ordo-timer-state', defaultTimerState, {
@@ -46,7 +48,8 @@ function createTimerStore() {
 				activityName,
 				activityId,
 				sessionId,
-				startTime: Date.now()
+				startTime: Date.now(),
+				notes: ''
 			};
 		},
 
@@ -55,6 +58,15 @@ function createTimerStore() {
 				timerPersistedState.current = {
 					...timerPersistedState.current,
 					sessionId
+				};
+			}
+		},
+
+		updateNotes: (notes: string) => {
+			if (timerPersistedState.current.isActive) {
+				timerPersistedState.current = {
+					...timerPersistedState.current,
+					notes
 				};
 			}
 		},
@@ -92,6 +104,7 @@ export function restoreTimerFromDatabase(sessionData: ActiveSessionDto | null): 
 		activityName: activity.name,
 		activityId: activity.id,
 		sessionId: session.id,
-		startTime: session.startedAt.getTime()
+		startTime: session.startedAt.getTime(),
+		notes: session.notes ?? ''
 	};
 }

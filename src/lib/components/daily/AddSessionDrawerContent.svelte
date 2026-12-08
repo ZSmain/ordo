@@ -6,6 +6,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
@@ -16,6 +17,7 @@
 		formatShortDate,
 		jsDateToCalendarDate
 	} from '#lib/time/index.js';
+	import { SESSION_NOTES_MAX_LENGTH } from '#lib/tracker/session-notes.js';
 	import { toast } from 'svelte-sonner';
 
 	interface Activity {
@@ -384,10 +386,19 @@
 			</div>
 
 			<div class="space-y-2">
-				<Label class="text-sm font-medium">Notes (optional)</Label>
-				<Input
+				<div class="flex items-baseline justify-between gap-3">
+					<Label for="add-session-notes" class="text-sm font-medium">Notes (optional)</Label>
+					<span class="text-xs text-muted-foreground tabular-nums">
+						{notes.length.toLocaleString('en-US')} / {SESSION_NOTES_MAX_LENGTH.toLocaleString(
+							'en-US'
+						)}
+					</span>
+				</div>
+				<Textarea
+					id="add-session-notes"
 					bind:value={notes}
-					placeholder="Add any notes about this session..."
+					rows={4}
+					maxlength={SESSION_NOTES_MAX_LENGTH}
 					disabled={loading}
 				/>
 			</div>

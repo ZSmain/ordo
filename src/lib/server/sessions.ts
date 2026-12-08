@@ -159,3 +159,21 @@ export async function stopActiveSession(
 
 	return await closeSession(db, session, now);
 }
+
+export async function updateSessionNotes(
+	db: Db,
+	userId: string,
+	input: { sessionId: number; notes: string | null }
+) {
+	await requireOwnedSession(db, userId, input.sessionId);
+
+	return await db
+		.update(timeSession)
+		.set({
+			notes: input.notes?.trim() || null,
+			updatedAt: new Date()
+		})
+		.where(and(eq(timeSession.id, input.sessionId), eq(timeSession.userId, userId)))
+		.returning()
+		.get();
+}

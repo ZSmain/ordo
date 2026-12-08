@@ -38,7 +38,10 @@ export function toActivityDto(
 	};
 }
 
-type ActiveSessionRow = Pick<SelectTimeSession, 'id' | 'activityId' | 'startedAt' | 'isActive'>;
+type ActiveSessionRow = Pick<
+	SelectTimeSession,
+	'id' | 'activityId' | 'startedAt' | 'isActive' | 'notes'
+>;
 type ActiveActivityRow = Pick<SelectActivity, 'id' | 'name' | 'icon'>;
 
 export function toActiveSessionDto(
@@ -51,7 +54,8 @@ export function toActiveSessionDto(
 			id: session.id,
 			activityId: session.activityId,
 			startedAt: session.startedAt,
-			isActive: session.isActive
+			isActive: session.isActive,
+			notes: session.notes
 		},
 		activity: {
 			id: activity.id,
@@ -78,7 +82,7 @@ export function toStartedSessionDto(
 export function toStoppedSessionDto(
 	row: Pick<
 		SelectTimeSession,
-		'id' | 'activityId' | 'startedAt' | 'stoppedAt' | 'duration' | 'isActive'
+		'id' | 'activityId' | 'startedAt' | 'stoppedAt' | 'duration' | 'isActive' | 'notes'
 	>
 ): StoppedSessionDto {
 	return {
@@ -87,7 +91,8 @@ export function toStoppedSessionDto(
 		startedAt: row.startedAt,
 		stoppedAt: row.stoppedAt,
 		duration: row.duration,
-		isActive: row.isActive
+		isActive: row.isActive,
+		notes: row.notes
 	};
 }
 
