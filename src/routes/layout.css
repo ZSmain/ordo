@@ -120,6 +120,12 @@
 	--radius-4xl: calc(var(--radius) * 2.6);
 }
 
+.drawer-expanded {
+	--drawer-height: 80vh;
+	height: var(--drawer-height);
+	max-height: var(--drawer-height);
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
