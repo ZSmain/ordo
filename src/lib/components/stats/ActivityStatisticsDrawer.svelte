@@ -153,7 +153,7 @@
 </script>
 
 <Drawer.Root {open} {onOpenChange}>
-	<Drawer.Content class="flex h-[80vh] flex-col">
+	<Drawer.Content class="drawer-expanded">
 		<div class="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col overflow-hidden">
 			<Drawer.Header class="pb-2">
 				<Drawer.Title class="text-center">

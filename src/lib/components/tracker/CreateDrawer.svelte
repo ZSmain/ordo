@@ -19,6 +19,7 @@
 		DrawerHeader,
 		DrawerTitle
 	} from '#lib/components/ui/drawer/index.js';
+	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
 	import { DEFAULT_CATEGORY_COLOR } from '#lib/constants/category-colors.js';
 	import { DEFAULT_ACTIVITY_EMOJI, DEFAULT_CATEGORY_EMOJI } from '#lib/constants/emojis.js';
 	import { LayoutGrid, Plus } from '@lucide/svelte';
@@ -122,18 +123,16 @@
 </script>
 
 <Drawer {open} onOpenChange={handleOpenChange}>
-	<DrawerContent>
-		<div class="mx-auto w-full max-w-sm">
-			<DrawerHeader>
+	<DrawerContent class="drawer-expanded">
+		<div class="mx-auto flex min-h-0 w-full max-w-sm flex-1 flex-col overflow-hidden">
+			<DrawerHeader class="shrink-0">
 				<DrawerTitle>Create {isActivity ? 'Activity' : 'Category'}</DrawerTitle>
 				<DrawerDescription>
-					{isActivity
-						? 'Something you track time on, like reading or running'
-						: 'A group for related activities, like work or sports'}
+					{isActivity ? 'Something you track time on' : 'A group for related activities'}
 				</DrawerDescription>
 			</DrawerHeader>
 
-			<div class="px-4">
+			<div class="shrink-0 px-4">
 				<div role="group" aria-label="What to create" class="flex rounded-lg bg-muted p-0.75">
 					<button
 						type="button"
@@ -158,14 +157,16 @@
 				</div>
 			</div>
 
-			<div hidden={!isActivity}>
-				<CreateActivityForm form={activityForm} bind:selectedCategoryIds />
-			</div>
-			<div hidden={isActivity}>
-				<CreateCategoryForm form={categoryForm} />
-			</div>
+			<ScrollArea class="min-h-0 flex-1">
+				<div hidden={!isActivity}>
+					<CreateActivityForm form={activityForm} bind:selectedCategoryIds />
+				</div>
+				<div hidden={isActivity}>
+					<CreateCategoryForm form={categoryForm} />
+				</div>
+			</ScrollArea>
 
-			<DrawerFooter>
+			<DrawerFooter class="shrink-0">
 				<div class="flex gap-2">
 					<DrawerClose class="flex-1">
 						<Button variant="outline" class="w-full" disabled={isPending}>Cancel</Button>

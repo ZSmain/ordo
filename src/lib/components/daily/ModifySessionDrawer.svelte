@@ -24,7 +24,7 @@
 
 <Drawer.Root {open} {onOpenChange}>
 	{#if open}
-		<Drawer.Content class="flex h-[80vh] flex-col">
+		<Drawer.Content class="drawer-expanded">
 			<ModifySessionDrawerContent {session} {onOpenChange} {onSessionUpdated} />
 		</Drawer.Content>
 	{/if}
