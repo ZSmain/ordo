@@ -220,120 +220,123 @@
 	<title>Ordo - Timer</title>
 </svelte:head>
 
-<ScrollArea class="h-full flex-1 p-4">
-	{#if timerStore.current.isActive}
-		<Timer onStop={stopTimer} />
-	{:else if (categoriesQuery?.current?.length ?? 0) > 0}
-		<div class="px-4 py-8 text-center">
-			<div class="mb-2 text-xl font-semibold text-foreground">
-				Click on activity to start tracking
+<ScrollArea class="h-full flex-1">
+	<div class="p-4">
+		{#if timerStore.current.isActive}
+			<Timer onStop={stopTimer} />
+		{:else if (categoriesQuery?.current?.length ?? 0) > 0}
+			<div class="px-4 py-8 text-center">
+				<div class="mb-2 text-xl font-semibold text-foreground">
+					Click on activity to start tracking
+				</div>
+				<div class="text-sm text-muted-foreground">Right-click or long-press to edit or delete</div>
 			</div>
-			<div class="text-sm text-muted-foreground">Right-click or long-press to edit or delete</div>
-		</div>
-		<Separator />
-	{/if}
+			<Separator />
+		{/if}
 
-	{#if !categoriesQuery?.loading && !categoriesQuery?.error && (categoriesQuery?.current?.length ?? 0) === 0}
-		<EmptyState type="no-categories" onCreateCategory={() => openCreate('category')} />
-	{:else}
-		<div class="mt-8 space-y-4">
-			<div class="px-1">
-				<Tabs.Root
-					value={currentTab}
-					onValueChange={(value) => {
-						if (value && tabOrder.includes(value as TrackerTab)) {
-							trackerTabPersistedState.current = value as TrackerTab;
-						}
-					}}
-				>
-					<Tabs.List variant="line" class="w-full justify-start">
-						<Tabs.Trigger value="activities">
-							<LayoutGrid class="size-4" />
-							Categories
-						</Tabs.Trigger>
-						<Tabs.Trigger value="favorites">
-							<Star class="size-4" />
-							Favorites
-						</Tabs.Trigger>
-						<Tabs.Trigger value="archived">
-							<Archive class="size-4" />
-							Archived
-						</Tabs.Trigger>
-					</Tabs.List>
-				</Tabs.Root>
-			</div>
+		{#if !categoriesQuery?.loading && !categoriesQuery?.error && (categoriesQuery?.current?.length ?? 0) === 0}
+			<EmptyState type="no-categories" onCreateCategory={() => openCreate('category')} />
+		{:else}
+			<div class="mt-8 space-y-4">
+				<div class="px-1">
+					<Tabs.Root
+						value={currentTab}
+						onValueChange={(value) => {
+							if (value && tabOrder.includes(value as TrackerTab)) {
+								trackerTabPersistedState.current = value as TrackerTab;
+							}
+						}}
+					>
+						<Tabs.List variant="line" class="w-full justify-start">
+							<Tabs.Trigger value="activities">
+								<LayoutGrid class="size-4" />
+								Categories
+							</Tabs.Trigger>
+							<Tabs.Trigger value="favorites">
+								<Star class="size-4" />
+								Favorites
+							</Tabs.Trigger>
+							<Tabs.Trigger value="archived">
+								<Archive class="size-4" />
+								Archived
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
+				</div>
 
-			{#if currentTab !== 'favorites'}
-				<CategorySelector
-					categories={selectorQuery?.current ?? []}
-					selectedCategoryIds={selectionStore.current.selectedCategoryIds}
-					filterMode={selectionStore.current.filterMode}
-					onFilterModeChange={handleFilterModeChange}
-					onClearSelection={handleClearCategorySelection}
-					onSelectedCategoryIdsChange={handleCategorySelectionChange}
-					loading={selectorQuery?.loading ?? false}
-					error={selectorQuery?.error ?? null}
-				/>
-			{/if}
+				{#if currentTab !== 'favorites'}
+					<CategorySelector
+						categories={selectorQuery?.current ?? []}
+						selectedCategoryIds={selectionStore.current.selectedCategoryIds}
+						filterMode={selectionStore.current.filterMode}
+						onFilterModeChange={handleFilterModeChange}
+						onClearSelection={handleClearCategorySelection}
+						onSelectedCategoryIdsChange={handleCategorySelectionChange}
+						loading={selectorQuery?.loading ?? false}
+						error={selectorQuery?.error ?? null}
+					/>
+				{/if}
 
-			<div class="content-panel">
-				{#if currentTab === 'activities'}
-					{#if selectionStore.current.selectedCategoryIds.length === 0}
-						<EmptyState type="no-selection" />
-					{:else if !hasActivitiesInSelection}
-						<EmptyState type="no-activities" onCreateActivity={() => openCreate('activity')} />
-					{:else}
-						<ActivityList
-							activities={selectedActivities}
+				<div class="content-panel">
+					{#if currentTab === 'activities'}
+						{#if selectionStore.current.selectedCategoryIds.length === 0}
+							<EmptyState type="no-selection" />
+						{:else if !hasActivitiesInSelection}
+							<EmptyState type="no-activities" onCreateActivity={() => openCreate('activity')} />
+						{:else}
+							<ActivityList
+								activities={selectedActivities}
+								onActivitySelect={handleActivitySelect}
+								currentActivityId={timerStore.current.activityId}
+							/>
+						{/if}
+					{:else if currentTab === 'favorites'}
+						<FavoriteActivities
+							activities={favoriteActivities}
 							onActivitySelect={handleActivitySelect}
 							currentActivityId={timerStore.current.activityId}
 						/>
+					{:else if selectionStore.current.selectedCategoryIds.length === 0}
+						<EmptyState type="no-selection" />
+					{:else if archivedCategoriesQuery?.loading}
+						<div class="py-6 text-center">
+							<p class="text-sm text-muted-foreground">Loading archived activities...</p>
+						</div>
+					{:else if archivedSelectedActivities.length === 0}
+						<div class="py-6 text-center">
+							<p class="text-sm text-muted-foreground">
+								No archived activities in selected categories
+							</p>
+							<p class="mt-1 text-xs text-muted-foreground">
+								Archived items will appear here. Right-click to unarchive, view statistics, or
+								delete.
+							</p>
+						</div>
+					{:else}
+						<div class="space-y-3">
+							<div class="flex items-center justify-between gap-2">
+								<h2 class="text-lg font-semibold text-foreground">Archived Activities</h2>
+								<span class="text-xs text-muted-foreground">
+									{archivedSelectedActivities.length} archived
+								</span>
+							</div>
+							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+								{#each archivedSelectedActivities as item (item.activity.id)}
+									<ActivityCard
+										activity={item.activity}
+										categoryColor={item.categoryColor}
+										categoryName={item.categoryName}
+										onActivitySelect={handleActivitySelect}
+										currentActivityId={timerStore.current.activityId}
+									/>
+								{/each}
+							</div>
+						</div>
 					{/if}
-				{:else if currentTab === 'favorites'}
-					<FavoriteActivities
-						activities={favoriteActivities}
-						onActivitySelect={handleActivitySelect}
-						currentActivityId={timerStore.current.activityId}
-					/>
-				{:else if selectionStore.current.selectedCategoryIds.length === 0}
-					<EmptyState type="no-selection" />
-				{:else if archivedCategoriesQuery?.loading}
-					<div class="py-6 text-center">
-						<p class="text-sm text-muted-foreground">Loading archived activities...</p>
-					</div>
-				{:else if archivedSelectedActivities.length === 0}
-					<div class="py-6 text-center">
-						<p class="text-sm text-muted-foreground">
-							No archived activities in selected categories
-						</p>
-						<p class="mt-1 text-xs text-muted-foreground">
-							Archived items will appear here. Right-click to unarchive, view statistics, or delete.
-						</p>
-					</div>
-				{:else}
-					<div class="space-y-3">
-						<div class="flex items-center justify-between gap-2">
-							<h2 class="text-lg font-semibold text-foreground">Archived Activities</h2>
-							<span class="text-xs text-muted-foreground">
-								{archivedSelectedActivities.length} archived
-							</span>
-						</div>
-						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-							{#each archivedSelectedActivities as item (item.activity.id)}
-								<ActivityCard
-									activity={item.activity}
-									categoryColor={item.categoryColor}
-									categoryName={item.categoryName}
-									onActivitySelect={handleActivitySelect}
-									currentActivityId={timerStore.current.activityId}
-								/>
-							{/each}
-						</div>
-					</div>
-				{/if}
+				</div>
 			</div>
-		</div>
-	{/if}
+		{/if}
+	</div>
 </ScrollArea>
 
 <FloatingAddButton onAdd={() => openCreate(fabCreateTab)} onAddNote={openRunningNote} />
