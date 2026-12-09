@@ -12,7 +12,8 @@
 		EmptyState,
 		FavoriteActivities,
 		FloatingAddButton,
-		SessionNoteDialog,
+		SessionNoteDrawer,
+		type SessionNoteTarget,
 		Timer
 	} from '#lib/components/tracker/index.js';
 	import ActivityCard from '#lib/components/tracker/ActivityCard.svelte';
@@ -39,15 +40,13 @@
 	let showCreate = $state(false);
 	let createTab = $state<CreateTab>('activity');
 
-	type EndedSessionPrompt = {
-		sessionId: number;
-		activityName: string;
-		categoryName: string;
-		durationSeconds: number;
-		initialNotes: string;
-	};
+	let noteTarget = $state<SessionNoteTarget | null>(null);
+	let noteOpen = $state(false);
 
-	let notePrompt = $state<EndedSessionPrompt | null>(null);
+	function openNoteDrawer(target: SessionNoteTarget) {
+		noteTarget = target;
+		noteOpen = true;
+	}
 
 	const currentTab = $derived(trackerTabPersistedState.current);
 
@@ -89,40 +88,62 @@
 		selectionStore.reset();
 	}
 
-	function captureEndedSession(): EndedSessionPrompt | null {
+	function captureActiveSession(): SessionNoteTarget | null {
 		const active = timerStore.current;
 		if (!active.isActive) return null;
 
 		return {
 			sessionId: active.sessionId ?? -1,
+			activityId: active.activityId,
 			activityName: active.activityName,
 			categoryName: active.categoryName,
+			startedAt: active.startTime,
+			stoppedAt: null,
 			durationSeconds: calculateElapsedTime(active),
 			initialNotes: active.notes ?? ''
 		};
 	}
 
-	function buildNotePrompt(
-		stopped: { id: number; duration: number | null; notes: string | null },
-		ended: EndedSessionPrompt
-	): EndedSessionPrompt {
+	function buildNoteTarget(
+		stopped: {
+			id: number;
+			activityId: number;
+			duration: number | null;
+			notes: string | null;
+			startedAt: Date;
+			stoppedAt: Date | null;
+		},
+		ended: SessionNoteTarget
+	): SessionNoteTarget {
 		return {
 			sessionId: stopped.id,
+			activityId: stopped.activityId,
 			activityName: ended.activityName,
 			categoryName: ended.categoryName,
+			startedAt: new Date(stopped.startedAt).getTime(),
+			stoppedAt: stopped.stoppedAt
+				? new Date(stopped.stoppedAt).getTime()
+				: (ended.stoppedAt ?? null),
 			durationSeconds: stopped.duration ?? ended.durationSeconds,
 			initialNotes: stopped.notes ?? ended.initialNotes
 		};
 	}
 
+	function openRunningNote() {
+		const running = captureActiveSession();
+		if (running) {
+			openNoteDrawer(running);
+		}
+	}
+
 	async function stopTimer() {
 		if (!user?.id) return;
 
-		const ended = captureEndedSession();
+		const ended = captureActiveSession();
 		const stopped = await trackerSessionController.stop();
 
 		if (stopped && ended) {
-			notePrompt = buildNotePrompt(stopped, ended);
+			openNoteDrawer(buildNoteTarget(stopped, ended));
 		}
 	}
 
@@ -133,7 +154,7 @@
 	) {
 		if (!user?.id) return;
 
-		const ended = captureEndedSession();
+		const ended = captureActiveSession();
 		const result = await trackerSessionController.toggle({
 			activityId,
 			categoryName,
@@ -143,16 +164,17 @@
 		if (!result || !ended) return;
 
 		if (result.kind === 'stopped') {
-			notePrompt = buildNotePrompt(result.session, ended);
+			openNoteDrawer(buildNoteTarget(result.session, ended));
 		} else if (result.kind === 'started' && ended.sessionId > 0) {
+			const endedTarget: SessionNoteTarget = { ...ended, stoppedAt: Date.now() };
 			toast(`${ended.activityName} ended`, {
 				id: 'ended-session-note-prompt',
-				description: formatDuration(ended.durationSeconds),
+				description: formatDuration(ended.durationSeconds ?? 0),
 				duration: Infinity,
 				action: {
 					label: ended.initialNotes.trim() ? 'Edit note' : 'Add note',
 					onClick: () => {
-						notePrompt = ended;
+						openNoteDrawer(endedTarget);
 					}
 				}
 			});
@@ -314,22 +336,11 @@
 	{/if}
 </ScrollArea>
 
-<FloatingAddButton onAdd={() => openCreate(fabCreateTab)} />
+<FloatingAddButton onAdd={() => openCreate(fabCreateTab)} onAddNote={openRunningNote} />
 
 <CreateDrawer bind:open={showCreate} bind:tab={createTab} />
 
-{#if notePrompt}
-	<SessionNoteDialog
-		sessionId={notePrompt.sessionId}
-		activityName={notePrompt.activityName}
-		categoryName={notePrompt.categoryName}
-		durationSeconds={notePrompt.durationSeconds}
-		initialNotes={notePrompt.initialNotes}
-		onClose={() => {
-			notePrompt = null;
-		}}
-	/>
-{/if}
+<SessionNoteDrawer bind:open={noteOpen} target={noteTarget} />
 
 <style>
 	.content-panel {

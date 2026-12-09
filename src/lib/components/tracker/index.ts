@@ -9,5 +9,6 @@ export { default as EmptyState } from './EmptyState.svelte';
 export { default as FavoriteActivities } from './FavoriteActivities.svelte';
 export { default as FloatingAddButton } from './FloatingAddButton.svelte';
 export { default as SessionNoteButton } from './SessionNoteButton.svelte';
-export { default as SessionNoteDialog } from './SessionNoteDialog.svelte';
+export { default as SessionNoteDrawer } from './SessionNoteDrawer.svelte';
+export type { SessionNoteTarget } from './SessionNoteDrawer.svelte';
 export { default as Timer } from './Timer.svelte';

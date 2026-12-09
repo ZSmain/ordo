@@ -5,16 +5,17 @@
 
 	interface Props {
 		onAdd: () => void;
+		onAddNote: () => void;
 	}
 
-	let { onAdd }: Props = $props();
+	let { onAdd, onAddNote }: Props = $props();
 </script>
 
 <div
 	class="pointer-events-none absolute inset-e-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50"
 >
 	<div class="pointer-events-auto flex flex-col items-end gap-3">
-		<SessionNoteButton />
+		<SessionNoteButton {onAddNote} />
 
 		<Button
 			size="lg"
