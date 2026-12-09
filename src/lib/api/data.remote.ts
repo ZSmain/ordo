@@ -32,9 +32,12 @@ import { getDisplayGoals, planGoalChange, planGoalChangeFromRows } from '#lib/se
 import { getRemoteContext } from '#lib/server/remote-context.js';
 import {
 	startActiveSession as persistStartedSession,
-	stopActiveSession as persistStoppedSession
+	stopActiveSession as persistStoppedSession,
+	updateSessionNotes as persistSessionNotes
 } from '#lib/server/sessions.js';
+import { getSessionsForDate } from './daily.remote.js';
 import type { ActivityDto, CategoryWithActivitiesDto } from '#lib/tracker/dtos.js';
+import { SESSION_NOTES_MAX_LENGTH } from '#lib/tracker/session-notes.js';
 import { command, query, requested } from '$app/server';
 import { error } from '@sveltejs/kit';
 import type { BatchItem } from 'drizzle-orm/batch';
@@ -188,6 +191,7 @@ export const getActiveSession = query(async () => {
 			sessionActivityId: timeSession.activityId,
 			sessionStartedAt: timeSession.startedAt,
 			sessionIsActive: timeSession.isActive,
+			sessionNotes: timeSession.notes,
 			activityId: activity.id,
 			activityName: activity.name,
 			activityIcon: activity.icon
@@ -208,7 +212,8 @@ export const getActiveSession = query(async () => {
 			id: activeSession.sessionId,
 			activityId: activeSession.sessionActivityId,
 			startedAt: activeSession.sessionStartedAt,
-			isActive: activeSession.sessionIsActive
+			isActive: activeSession.sessionIsActive,
+			notes: activeSession.sessionNotes
 		},
 		{
 			id: activeSession.activityId,
@@ -248,6 +253,32 @@ export const stopTimerSession = command(
 		await requested(getActiveSession, 1).refreshAll();
 
 		return toStoppedSessionDto(updatedSession);
+	}
+);
+
+export const updateSessionNotes = command(
+	v.object({
+		sessionId: v.pipe(v.number(), v.minValue(1, 'Session ID must be a positive number')),
+		notes: v.pipe(
+			v.string('Notes must be a string'),
+			v.maxLength(
+				SESSION_NOTES_MAX_LENGTH,
+				`Notes must be ${SESSION_NOTES_MAX_LENGTH} characters or less`
+			)
+		)
+	}),
+	async ({ sessionId, notes }) => {
+		const { db, user } = getRemoteContext();
+		const userId = user.id;
+
+		const updatedSession = await persistSessionNotes(db, userId, { sessionId, notes });
+
+		await Promise.all([
+			requested(getActiveSession, 1).refreshAll(),
+			requested(getSessionsForDate, 1).refreshAll()
+		]);
+
+		return { id: updatedSession.id, notes: updatedSession.notes };
 	}
 );
 

@@ -33,6 +33,13 @@
 	let modifyDialogOpen = $state(false);
 	let deleteDialogOpen = $state(false);
 	let statisticsOpen = $state(false);
+	let notesExpanded = $state(false);
+
+	const isLongNote = $derived.by(() => {
+		const notes = session.notes;
+		if (!notes) return false;
+		return notes.length > 280 || notes.split('\n').length > 3;
+	});
 </script>
 
 <ContextMenu.Root>
@@ -83,7 +90,20 @@
 
 			{#if session.notes}
 				<div class="mt-3 border-t pt-3 text-xs text-muted-foreground">
-					{session.notes}
+					<p class={['whitespace-pre-line', { 'line-clamp-3': !notesExpanded }]}>
+						{session.notes}
+					</p>
+					{#if isLongNote}
+						<button
+							type="button"
+							class="mt-1 font-medium text-foreground/70 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+							aria-expanded={notesExpanded}
+							aria-label={`${notesExpanded ? 'Show less' : 'Show more'} note for ${session.activity.name}`}
+							onclick={() => (notesExpanded = !notesExpanded)}
+						>
+							{notesExpanded ? 'Show less' : 'Show more'}
+						</button>
+					{/if}
 				</div>
 			{/if}
 		</div>

@@ -29,12 +29,14 @@
 		'input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"]';
 
 	function handleKeydown(event: KeyboardEvent) {
+		const drawerOpen = document.querySelector('[data-slot="drawer-content"]') !== null;
 		if (
 			!timerState.isActive ||
 			event.defaultPrevented ||
 			event.metaKey ||
 			event.ctrlKey ||
-			event.altKey
+			event.altKey ||
+			drawerOpen
 		) {
 			return;
 		}

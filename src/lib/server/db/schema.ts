@@ -2,6 +2,7 @@ import * as t from 'drizzle-orm/sqlite-core';
 import { sqliteTable as table } from 'drizzle-orm/sqlite-core';
 import { createInsertSchema, createSelectSchema } from 'drizzle-valibot';
 import * as v from 'valibot';
+import { SESSION_NOTES_MAX_LENGTH } from '#lib/tracker/session-notes.js';
 import { user } from './auth.schema';
 import { timestamps } from './columns.helpers';
 
@@ -184,7 +185,10 @@ export const insertTimeSessionSchema = createInsertSchema(timeSession, {
 	notes: v.optional(
 		v.pipe(
 			v.string('Notes must be a string'),
-			v.maxLength(500, 'Notes must be 500 characters or less')
+			v.maxLength(
+				SESSION_NOTES_MAX_LENGTH,
+				`Notes must be ${SESSION_NOTES_MAX_LENGTH} characters or less`
+			)
 		)
 	)
 });

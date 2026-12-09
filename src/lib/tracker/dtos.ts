@@ -38,6 +38,7 @@ export type ActiveSessionDto = {
 		activityId: number;
 		startedAt: Date;
 		isActive: boolean;
+		notes: string | null;
 	};
 	activity: {
 		id: number;
@@ -63,6 +64,7 @@ export type StoppedSessionDto = {
 	stoppedAt: Date | null;
 	duration: number | null;
 	isActive: boolean;
+	notes: string | null;
 };
 
 export type ManualSessionDto = {

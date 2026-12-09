@@ -11,6 +11,7 @@ import {
 	rescheduleSession as persistRescheduledSession
 } from '#lib/server/sessions.js';
 import type { DailyActivityDto, DailySessionDto } from '#lib/tracker/dtos.js';
+import { SESSION_NOTES_MAX_LENGTH } from '#lib/tracker/session-notes.js';
 import { command, query, requested } from '$app/server';
 import { and, desc, eq, gte, isNotNull, lt } from 'drizzle-orm';
 import * as v from 'valibot';
@@ -53,7 +54,10 @@ export const createManualSession = command(
 		notes: v.optional(
 			v.pipe(
 				v.string('Notes must be a string'),
-				v.maxLength(500, 'Notes must be 500 characters or less')
+				v.maxLength(
+					SESSION_NOTES_MAX_LENGTH,
+					`Notes must be ${SESSION_NOTES_MAX_LENGTH} characters or less`
+				)
 			)
 		)
 	}),
@@ -149,7 +153,10 @@ export const updateSession = command(
 		notes: v.optional(
 			v.pipe(
 				v.string('Notes must be a string'),
-				v.maxLength(500, 'Notes must be 500 characters or less')
+				v.maxLength(
+					SESSION_NOTES_MAX_LENGTH,
+					`Notes must be ${SESSION_NOTES_MAX_LENGTH} characters or less`
+				)
 			)
 		)
 	}),

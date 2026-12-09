@@ -7,11 +7,13 @@
 	import {
 		ActivityList,
 		CategorySelector,
-		CreateActivity,
-		CreateCategory,
+		CreateDrawer,
+		type CreateTab,
 		EmptyState,
 		FavoriteActivities,
 		FloatingAddButton,
+		SessionNoteDrawer,
+		type SessionNoteTarget,
 		Timer
 	} from '#lib/components/tracker/index.js';
 	import ActivityCard from '#lib/components/tracker/ActivityCard.svelte';
@@ -19,11 +21,14 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import {
+		calculateElapsedTime,
 		selectionStore,
 		timerStore,
 		trackerSessionController,
 		trackerTabPersistedState
 	} from '#lib/stores/index.js';
+	import { formatDuration } from '#lib/time/index.js';
+	import { toast } from 'svelte-sonner';
 	import type { TrackerTab } from '#lib/stores/tracker-view.js';
 	import {
 		projectFavoriteActivities,
@@ -32,8 +37,16 @@
 	import { Archive, LayoutGrid, Star } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 
-	let showCreateCategory = $state(false);
-	let showCreateActivity = $state(false);
+	let showCreate = $state(false);
+	let createTab = $state<CreateTab>('activity');
+
+	let noteTarget = $state<SessionNoteTarget | null>(null);
+	let noteOpen = $state(false);
+
+	function openNoteDrawer(target: SessionNoteTarget) {
+		noteTarget = target;
+		noteOpen = true;
+	}
 
 	const currentTab = $derived(trackerTabPersistedState.current);
 
@@ -48,6 +61,15 @@
 
 	const selectorQuery = $derived(
 		currentTab === 'archived' ? archivedCategoriesQuery : categoriesQuery
+	);
+
+	function openCreate(tab: CreateTab) {
+		createTab = tab;
+		showCreate = true;
+	}
+
+	const fabCreateTab = $derived(
+		(categoriesQuery?.current ?? []).some((category) => category.id !== 0) ? 'activity' : 'category'
 	);
 
 	const selectedActivities = $derived.by(() =>
@@ -66,20 +88,97 @@
 		selectionStore.reset();
 	}
 
-	function stopTimer() {
-		if (!user?.id) return;
+	function captureActiveSession(): SessionNoteTarget | null {
+		const active = timerStore.current;
+		if (!active.isActive) return null;
 
-		void trackerSessionController.stop();
+		return {
+			sessionId: active.sessionId ?? -1,
+			activityId: active.activityId,
+			activityName: active.activityName,
+			categoryName: active.categoryName,
+			startedAt: active.startTime,
+			stoppedAt: null,
+			durationSeconds: calculateElapsedTime(active),
+			initialNotes: active.notes ?? ''
+		};
 	}
 
-	function handleActivitySelect(activityId: number, categoryName: string, activityName: string) {
+	function buildNoteTarget(
+		stopped: {
+			id: number;
+			activityId: number;
+			duration: number | null;
+			notes: string | null;
+			startedAt: Date;
+			stoppedAt: Date | null;
+		},
+		ended: SessionNoteTarget
+	): SessionNoteTarget {
+		return {
+			sessionId: stopped.id,
+			activityId: stopped.activityId,
+			activityName: ended.activityName,
+			categoryName: ended.categoryName,
+			startedAt: new Date(stopped.startedAt).getTime(),
+			stoppedAt: stopped.stoppedAt
+				? new Date(stopped.stoppedAt).getTime()
+				: (ended.stoppedAt ?? null),
+			durationSeconds: stopped.duration ?? ended.durationSeconds,
+			initialNotes: stopped.notes ?? ended.initialNotes
+		};
+	}
+
+	function openRunningNote() {
+		const running = captureActiveSession();
+		if (running) {
+			openNoteDrawer(running);
+		}
+	}
+
+	async function stopTimer() {
 		if (!user?.id) return;
 
-		void trackerSessionController.toggle({
+		const ended = captureActiveSession();
+		const stopped = await trackerSessionController.stop();
+
+		if (stopped && ended) {
+			openNoteDrawer(buildNoteTarget(stopped, ended));
+		}
+	}
+
+	async function handleActivitySelect(
+		activityId: number,
+		categoryName: string,
+		activityName: string
+	) {
+		if (!user?.id) return;
+
+		const ended = captureActiveSession();
+		const result = await trackerSessionController.toggle({
 			activityId,
 			categoryName,
 			activityName
 		});
+
+		if (!result || !ended) return;
+
+		if (result.kind === 'stopped') {
+			openNoteDrawer(buildNoteTarget(result.session, ended));
+		} else if (result.kind === 'started' && ended.sessionId > 0) {
+			const endedTarget: SessionNoteTarget = { ...ended, stoppedAt: Date.now() };
+			toast(`${ended.activityName} ended`, {
+				id: 'ended-session-note-prompt',
+				description: formatDuration(ended.durationSeconds ?? 0),
+				duration: Infinity,
+				action: {
+					label: ended.initialNotes.trim() ? 'Edit note' : 'Add note',
+					onClick: () => {
+						openNoteDrawer(endedTarget);
+					}
+				}
+			});
+		}
 	}
 
 	function handleVisibilityChange() {
@@ -135,7 +234,7 @@
 	{/if}
 
 	{#if !categoriesQuery?.loading && !categoriesQuery?.error && (categoriesQuery?.current?.length ?? 0) === 0}
-		<EmptyState type="no-categories" onCreateCategory={() => (showCreateCategory = true)} />
+		<EmptyState type="no-categories" onCreateCategory={() => openCreate('category')} />
 	{:else}
 		<div class="mt-8 space-y-4">
 			<div class="px-1">
@@ -182,7 +281,7 @@
 					{#if selectionStore.current.selectedCategoryIds.length === 0}
 						<EmptyState type="no-selection" />
 					{:else if !hasActivitiesInSelection}
-						<EmptyState type="no-activities" onCreateActivity={() => (showCreateActivity = true)} />
+						<EmptyState type="no-activities" onCreateActivity={() => openCreate('activity')} />
 					{:else}
 						<ActivityList
 							activities={selectedActivities}
@@ -237,11 +336,11 @@
 	{/if}
 </ScrollArea>
 
-<FloatingAddButton />
+<FloatingAddButton onAdd={() => openCreate(fabCreateTab)} onAddNote={openRunningNote} />
 
-<CreateCategory bind:open={showCreateCategory} />
+<CreateDrawer bind:open={showCreate} bind:tab={createTab} />
 
-<CreateActivity bind:open={showCreateActivity} />
+<SessionNoteDrawer bind:open={noteOpen} target={noteTarget} />
 
 <style>
 	.content-panel {
