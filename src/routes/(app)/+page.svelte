@@ -7,8 +7,8 @@
 	import {
 		ActivityList,
 		CategorySelector,
-		CreateActivity,
-		CreateCategory,
+		CreateDrawer,
+		type CreateTab,
 		EmptyState,
 		FavoriteActivities,
 		FloatingAddButton,
@@ -36,8 +36,8 @@
 	import { Archive, LayoutGrid, Star } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 
-	let showCreateCategory = $state(false);
-	let showCreateActivity = $state(false);
+	let showCreate = $state(false);
+	let createTab = $state<CreateTab>('activity');
 
 	type EndedSessionPrompt = {
 		sessionId: number;
@@ -62,6 +62,15 @@
 
 	const selectorQuery = $derived(
 		currentTab === 'archived' ? archivedCategoriesQuery : categoriesQuery
+	);
+
+	function openCreate(tab: CreateTab) {
+		createTab = tab;
+		showCreate = true;
+	}
+
+	const fabCreateTab = $derived(
+		(categoriesQuery?.current ?? []).some((category) => category.id !== 0) ? 'activity' : 'category'
 	);
 
 	const selectedActivities = $derived.by(() =>
@@ -203,7 +212,7 @@
 	{/if}
 
 	{#if !categoriesQuery?.loading && !categoriesQuery?.error && (categoriesQuery?.current?.length ?? 0) === 0}
-		<EmptyState type="no-categories" onCreateCategory={() => (showCreateCategory = true)} />
+		<EmptyState type="no-categories" onCreateCategory={() => openCreate('category')} />
 	{:else}
 		<div class="mt-8 space-y-4">
 			<div class="px-1">
@@ -250,7 +259,7 @@
 					{#if selectionStore.current.selectedCategoryIds.length === 0}
 						<EmptyState type="no-selection" />
 					{:else if !hasActivitiesInSelection}
-						<EmptyState type="no-activities" onCreateActivity={() => (showCreateActivity = true)} />
+						<EmptyState type="no-activities" onCreateActivity={() => openCreate('activity')} />
 					{:else}
 						<ActivityList
 							activities={selectedActivities}
@@ -305,11 +314,9 @@
 	{/if}
 </ScrollArea>
 
-<FloatingAddButton />
+<FloatingAddButton onAdd={() => openCreate(fabCreateTab)} />
 
-<CreateCategory bind:open={showCreateCategory} />
-
-<CreateActivity bind:open={showCreateActivity} />
+<CreateDrawer bind:open={showCreate} bind:tab={createTab} />
 
 {#if notePrompt}
 	<SessionNoteDialog
