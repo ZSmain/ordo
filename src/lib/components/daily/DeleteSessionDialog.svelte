@@ -3,26 +3,19 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { formatDuration, formatTimeRange } from '#lib/time/index.js';
-	import { Trash2 } from '@lucide/svelte';
+	import type { SessionDetailsDto } from '#lib/tracker/dtos.js';
+	import { Trash } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
+	import { sessionViews } from './session-views.js';
 
 	interface Props {
 		open: boolean;
-		session: {
-			id: number;
-			startedAt: Date;
-			stoppedAt: Date | null;
-			duration: number | null;
-			activity: {
-				name: string;
-				icon: string;
-			};
-		};
+		session: SessionDetailsDto;
 		onOpenChange: (open: boolean) => void;
-		onSessionDeleted: () => void;
+		onSessionDeleted?: () => void;
 	}
 
-	let { open = $bindable(), session, onOpenChange, onSessionDeleted }: Props = $props();
+	let { open, session, onOpenChange, onSessionDeleted }: Props = $props();
 
 	let loading = $state(false);
 	let error = $state<string | null>(null);
@@ -32,13 +25,10 @@
 			loading = true;
 			error = null;
 
-			await deleteSession({
-				sessionId: session.id
-			});
+			await deleteSession({ sessionId: session.id }).updates(...sessionViews);
 
 			toast.success('Session deleted');
-			onSessionDeleted();
-			error = null;
+			onSessionDeleted?.();
 			onOpenChange(false);
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to delete session';
@@ -58,7 +48,7 @@
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title class="flex items-center gap-2 text-destructive">
-				<Trash2 class="h-5 w-5" />
+				<Trash class="size-5" aria-hidden="true" />
 				Delete Session
 			</Dialog.Title>
 			<Dialog.Description>
@@ -68,7 +58,7 @@
 
 		<div class="space-y-4">
 			{#if error}
-				<div class="rounded-md bg-destructive/10 p-3">
+				<div role="alert" class="rounded-md bg-destructive/10 p-3">
 					<p class="text-sm text-destructive">{error}</p>
 				</div>
 			{/if}

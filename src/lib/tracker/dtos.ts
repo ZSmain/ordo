@@ -28,6 +28,8 @@ export type ActivityDto = {
 	categories: CategoryDto[];
 };
 
+export type ActivitySummaryDto = Pick<ActivityDto, 'id' | 'name' | 'icon'>;
+
 export type CategoryWithActivitiesDto = CategoryDto & {
 	activities: ActivityDto[];
 };
@@ -40,11 +42,7 @@ export type ActiveSessionDto = {
 		isActive: boolean;
 		notes: string | null;
 	};
-	activity: {
-		id: number;
-		name: string;
-		icon: string;
-	};
+	activity: ActivitySummaryDto;
 	category: {
 		name: string;
 	};
@@ -57,14 +55,8 @@ export type StartedSessionDto = {
 	isActive: boolean;
 };
 
-export type StoppedSessionDto = {
-	id: number;
-	activityId: number;
-	startedAt: Date;
-	stoppedAt: Date | null;
-	duration: number | null;
+export type StoppedSessionDto = ManualSessionDto & {
 	isActive: boolean;
-	notes: string | null;
 };
 
 export type ManualSessionDto = {
@@ -76,23 +68,14 @@ export type ManualSessionDto = {
 	notes: string | null;
 };
 
-export type DailyActivityDto = {
-	id: number;
-	name: string;
-	icon: string;
+export type DailyActivityDto = ActivitySummaryDto & {
 	categories: CategoryDto[];
 };
 
-export type DailySessionDto = {
-	id: number;
-	startedAt: Date;
-	stoppedAt: Date | null;
-	duration: number | null;
-	notes: string | null;
-	activity: {
-		id: number;
-		name: string;
-		icon: string;
-	};
+export type SessionDetailsDto = Omit<ManualSessionDto, 'activityId'> & {
+	activity: ActivitySummaryDto;
+};
+
+export type DailySessionDto = SessionDetailsDto & {
 	categories: CategoryDto[];
 };

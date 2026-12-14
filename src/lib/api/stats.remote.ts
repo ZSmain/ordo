@@ -12,7 +12,6 @@ import {
 } from '#lib/goals/index.js';
 import { requireOwnedActivity } from '#lib/server/access.js';
 import {
-	getCategoriesForActivityId,
 	getCategoriesForActivityIds,
 	UNCATEGORIZED_ACTIVITY_CATEGORY
 } from '#lib/server/activity-catalog.js';
@@ -227,63 +226,6 @@ export const getOverviewStats = query(
 			categoriesWorkedOn: Number(categoryResult?.categoriesWorkedOn || 0),
 			activitiesWorkedOn: Number(sessionResult?.activitiesWorkedOn || 0)
 		};
-	}
-);
-
-export const getSessionsForActivity = query(
-	v.object({
-		activityId: v.number(),
-		startDate: v.string(),
-		endDate: v.string()
-	}),
-	async ({ activityId, startDate, endDate }) => {
-		const { db, user } = getRemoteContext();
-		const userId = user.id;
-
-		await requireOwnedActivity(db, userId, activityId);
-
-		const { start, end } = getSessionRange(startDate, endDate);
-
-		const sessions = await db
-			.select({
-				id: timeSession.id,
-				startedAt: timeSession.startedAt,
-				stoppedAt: timeSession.stoppedAt,
-				duration: timeSession.duration,
-				notes: timeSession.notes,
-				activityId: activity.id,
-				activityName: activity.name,
-				activityIcon: activity.icon
-			})
-			.from(timeSession)
-			.innerJoin(activity, eq(timeSession.activityId, activity.id))
-			.where(
-				and(
-					eq(timeSession.userId, userId),
-					eq(timeSession.activityId, activityId),
-					gte(timeSession.startedAt, start),
-					lt(timeSession.startedAt, end),
-					isNotNull(timeSession.stoppedAt)
-				)
-			)
-			.orderBy(sql`${timeSession.startedAt} DESC`)
-			.all();
-
-		const categories = await getCategoriesForActivityId(db, activityId);
-
-		return sessions.map((session: (typeof sessions)[number]) => ({
-			id: session.id,
-			startedAt: session.startedAt,
-			stoppedAt: session.stoppedAt,
-			duration: session.duration,
-			notes: session.notes,
-			activity: {
-				id: session.activityId,
-				name: session.activityName,
-				icon: session.activityIcon
-			},
-			categories
-		}));
 	}
 );
 

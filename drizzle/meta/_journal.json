@@ -85,6 +85,13 @@
       "when": 1787325567366,
       "tag": "0011_lowly_catseye",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797256232768,
+      "tag": "0012_activity_history",
+      "breakpoints": true
     }
   ]
 }

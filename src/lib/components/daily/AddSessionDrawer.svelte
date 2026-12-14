@@ -1,22 +1,20 @@
 <script lang="ts">
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import type { CalendarDate } from '@internationalized/date';
-	import AddSessionDrawerContent from './AddSessionDrawerContent.svelte';
+	import SessionEditor from './SessionEditor.svelte';
 
 	interface Props {
 		open: boolean;
 		selectedDate: CalendarDate;
-		onOpenChange: (open: boolean) => void;
-		onSessionCreated: () => void;
 	}
 
-	let { open = $bindable(), selectedDate, onOpenChange, onSessionCreated }: Props = $props();
+	let { open = $bindable(), selectedDate }: Props = $props();
 </script>
 
-<Drawer.Root {open} {onOpenChange}>
+<Drawer.Root bind:open>
 	{#if open}
 		<Drawer.Content class="drawer-expanded">
-			<AddSessionDrawerContent {selectedDate} {onOpenChange} {onSessionCreated} />
+			<SessionEditor {selectedDate} onClose={() => (open = false)} />
 		</Drawer.Content>
 	{/if}
 </Drawer.Root>
