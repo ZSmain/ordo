@@ -10,20 +10,47 @@ import {
 	createManualSession as persistManualSession,
 	rescheduleSession as persistRescheduledSession
 } from '#lib/server/sessions.js';
-import type { DailyActivityDto, DailySessionDto } from '#lib/tracker/dtos.js';
+import type {
+	ActivitySummaryDto,
+	DailyActivityDto,
+	DailySessionDto,
+	SessionDetailsDto
+} from '#lib/tracker/dtos.js';
 import { SESSION_NOTES_MAX_LENGTH } from '#lib/tracker/session-notes.js';
 import { command, query, requested } from '$app/server';
 import { and, desc, eq, gte, isNotNull, lt } from 'drizzle-orm';
 import * as v from 'valibot';
+import {
+	getActivityStatistics,
+	getActivityStats,
+	getCategoryStats,
+	getOverviewStats
+} from './stats.remote.js';
 
 const isoTimestamp = (label: string) =>
 	v.pipe(v.string(), v.isoTimestamp(`${label} must be a valid ISO timestamp`));
+
+const activityIdSchema = v.pipe(v.number(), v.minValue(1, 'Activity ID must be valid'));
+const sessionIdSchema = v.pipe(v.number(), v.minValue(1, 'Session ID must be valid'));
+const sessionFields = {
+	startedAt: isoTimestamp('Start time'),
+	stoppedAt: isoTimestamp('End time'),
+	notes: v.optional(
+		v.pipe(
+			v.string('Notes must be a string'),
+			v.maxLength(
+				SESSION_NOTES_MAX_LENGTH,
+				`Notes must be ${SESSION_NOTES_MAX_LENGTH} characters or less`
+			)
+		)
+	)
+};
 
 export const getActivitiesForUser = query(async (): Promise<DailyActivityDto[]> => {
 	const { db, user } = getRemoteContext();
 	const userId = user.id;
 
-	const activities: Array<{ id: number; name: string; icon: string }> = await db
+	const activities: ActivitySummaryDto[] = await db
 		.select({
 			id: activity.id,
 			name: activity.name,
@@ -47,20 +74,7 @@ export const getActivitiesForUser = query(async (): Promise<DailyActivityDto[]> 
 });
 
 export const createManualSession = command(
-	v.object({
-		activityId: v.pipe(v.number(), v.minValue(1, 'Activity ID must be valid')),
-		startedAt: isoTimestamp('Start time'),
-		stoppedAt: isoTimestamp('End time'),
-		notes: v.optional(
-			v.pipe(
-				v.string('Notes must be a string'),
-				v.maxLength(
-					SESSION_NOTES_MAX_LENGTH,
-					`Notes must be ${SESSION_NOTES_MAX_LENGTH} characters or less`
-				)
-			)
-		)
-	}),
+	v.object({ activityId: activityIdSchema, ...sessionFields }),
 	async ({ activityId, startedAt, stoppedAt, notes }) => {
 		const { db, user } = getRemoteContext();
 		const userId = user.id;
@@ -72,7 +86,7 @@ export const createManualSession = command(
 			notes: notes || null
 		});
 
-		await refreshDailySessions();
+		await refreshSessionViews();
 
 		return toManualSessionDto(newSession);
 	}
@@ -91,25 +105,14 @@ export const getSessionsForDate = query(
 		const rangeStart = new Date(start);
 		const rangeEnd = new Date(end);
 
-		const sessions: Array<{
-			id: number;
-			startedAt: Date;
-			stoppedAt: Date | null;
-			duration: number | null;
-			notes: string | null;
-			activityId: number;
-			activityName: string;
-			activityIcon: string;
-		}> = await db
+		const sessions: SessionDetailsDto[] = await db
 			.select({
 				id: timeSession.id,
 				startedAt: timeSession.startedAt,
 				stoppedAt: timeSession.stoppedAt,
 				duration: timeSession.duration,
 				notes: timeSession.notes,
-				activityId: activity.id,
-				activityName: activity.name,
-				activityIcon: activity.icon
+				activity: { id: activity.id, name: activity.name, icon: activity.icon }
 			})
 			.from(timeSession)
 			.innerJoin(activity, eq(timeSession.activityId, activity.id))
@@ -125,46 +128,27 @@ export const getSessionsForDate = query(
 			.all();
 
 		const categoriesByActivityId = await getCategoriesForActivityIds(db, [
-			...new Set(sessions.map((session) => session.activityId))
+			...new Set(sessions.map((session) => session.activity.id))
 		]);
 
 		return sessions.map((session) => ({
-			id: session.id,
-			startedAt: session.startedAt,
-			stoppedAt: session.stoppedAt,
-			duration: session.duration,
-			notes: session.notes,
-			activity: {
-				id: session.activityId,
-				name: session.activityName,
-				icon: session.activityIcon
-			},
-			categories: categoriesByActivityId.get(session.activityId) ?? []
+			...session,
+			categories: categoriesByActivityId.get(session.activity.id) ?? []
 		}));
 	}
 );
 
 export const updateSession = command(
 	v.object({
-		sessionId: v.pipe(v.number(), v.minValue(1, 'Session ID must be valid')),
-		activityId: v.optional(v.pipe(v.number(), v.minValue(1, 'Activity ID must be valid'))),
-		startedAt: isoTimestamp('Start time'),
-		stoppedAt: isoTimestamp('End time'),
-		notes: v.optional(
-			v.pipe(
-				v.string('Notes must be a string'),
-				v.maxLength(
-					SESSION_NOTES_MAX_LENGTH,
-					`Notes must be ${SESSION_NOTES_MAX_LENGTH} characters or less`
-				)
-			)
-		)
+		sessionId: sessionIdSchema,
+		activityId: v.optional(activityIdSchema),
+		...sessionFields
 	}),
 	async ({ sessionId, activityId, startedAt, stoppedAt, notes }) => {
 		const { db, user } = getRemoteContext();
 		const userId = user.id;
 
-		await persistRescheduledSession(db, userId, {
+		const updated = await persistRescheduledSession(db, userId, {
 			sessionId,
 			activityId,
 			start: new Date(startedAt),
@@ -172,16 +156,14 @@ export const updateSession = command(
 			notes: notes || null
 		});
 
-		await refreshDailySessions();
+		await refreshSessionViews();
 
-		return { success: true };
+		return toManualSessionDto(updated);
 	}
 );
 
 export const deleteSession = command(
-	v.object({
-		sessionId: v.pipe(v.number(), v.minValue(1, 'Session ID must be valid'))
-	}),
+	v.object({ sessionId: sessionIdSchema }),
 	async ({ sessionId }) => {
 		const { db, user } = getRemoteContext();
 		const userId = user.id;
@@ -190,13 +172,19 @@ export const deleteSession = command(
 
 		await db.delete(timeSession).where(eq(timeSession.id, sessionId));
 
-		await refreshDailySessions();
+		await refreshSessionViews();
 
 		return { success: true };
 	}
 );
 
-/** Refresh whichever day ranges the client currently has open. */
-async function refreshDailySessions() {
-	await requested(getSessionsForDate, 1).refreshAll();
+/** Refresh only the views requested by the client, including the chart and heatmap. */
+async function refreshSessionViews() {
+	await Promise.all([
+		requested(getSessionsForDate, 2).refreshAll(),
+		requested(getActivityStatistics, 4).refreshAll(),
+		requested(getActivityStats, 2).refreshAll(),
+		requested(getCategoryStats, 2).refreshAll(),
+		requested(getOverviewStats, 2).refreshAll()
+	]);
 }

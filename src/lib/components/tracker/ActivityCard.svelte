@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { archiveActivity, deleteActivity, setActivityFavorite } from '#lib/api/data.remote.js';
-	import { ActivityStatisticsDrawer } from '#lib/components/stats/index.js';
+	import ActivityMenuItems from '#lib/components/stats/ActivityMenuItems.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -8,7 +8,7 @@
 	import type { TrackerActivity } from '#lib/tracker/activity-projection.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Archive, ChartBar, PencilLine, Star, Trash2 } from '@lucide/svelte';
+	import { Archive, PencilLine, Star, Trash } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import EditActivity from './EditActivity.svelte';
 
@@ -33,7 +33,6 @@
 	let editActivityOpen = $state(false);
 	let deleteDialogOpen = $state(false);
 	let archiveDialogOpen = $state(false);
-	let statisticsOpen = $state(false);
 	let isDeleting = $state(false);
 	let isArchiving = $state(false);
 	let isUpdatingFavorite = $state(false);
@@ -212,10 +211,7 @@
 			<PencilLine />
 			Modify
 		</ContextMenu.Item>
-		<ContextMenu.Item onSelect={() => (statisticsOpen = true)}>
-			<ChartBar />
-			Statistics
-		</ContextMenu.Item>
+		<ActivityMenuItems {activity} />
 		<ContextMenu.Item onSelect={handleToggleFavorite} disabled={isUpdatingFavorite}>
 			<Star />
 			{activity.favorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -225,23 +221,14 @@
 			{activity.archived ? 'Unarchive' : 'Archive'}
 		</ContextMenu.Item>
 		<ContextMenu.Separator />
-		<ContextMenu.Item
-			onSelect={handleDeleteActivity}
-			class="text-destructive focus:text-destructive"
-		>
-			<Trash2 />
+		<ContextMenu.Item onSelect={handleDeleteActivity} variant="destructive">
+			<Trash />
 			Delete
 		</ContextMenu.Item>
 	</ContextMenu.Content>
 </ContextMenu.Root>
 
 <EditActivity bind:open={editActivityOpen} {activity} onActivityUpdated={handleActivityUpdated} />
-
-<ActivityStatisticsDrawer
-	bind:open={statisticsOpen}
-	activity={{ id: activity.id, name: activity.name, icon: activity.icon }}
-	onOpenChange={(open) => (statisticsOpen = open)}
-/>
 
 <Dialog.Root bind:open={archiveDialogOpen}>
 	<Dialog.Content class="sm:max-w-md">

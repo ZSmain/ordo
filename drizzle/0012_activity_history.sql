@@ -1,0 +1,1 @@
+CREATE INDEX `time_session_activity_history` ON `time_session` (`activity_id`,`started_at`,`id`);

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { getActivityStats, getCategoryStats, getOverviewStats } from '#lib/api/stats.remote.js';
+	import { getActivityDrawers } from '#lib/components/stats/activity-drawers.js';
 	import {
-		ActivityStatisticsDrawer,
 		ActivityStatsCard,
 		CategoryStatsCard,
 		OverviewPieChart,
@@ -18,20 +19,13 @@
 	} from '#lib/stats/period.js';
 	import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
 	import type { PageProps } from './$types';
-	import { getActivityStats, getCategoryStats, getOverviewStats } from './stats.remote';
 
 	let { data }: PageProps = $props();
 
 	let selectedPeriod = $state<StatsPeriod>('day');
 	let selectedDate = $state(today(getLocalTimeZone()));
 
-	let statisticsDrawerOpen = $state(false);
-	let selectedActivity = $state<{ id: number; name: string; icon: string } | null>(null);
-
-	function handleActivityClick(activity: { id: number; name: string; icon: string }) {
-		selectedActivity = activity;
-		statisticsDrawerOpen = true;
-	}
+	const { openStatistics } = getActivityDrawers();
 
 	const periodLabel = $derived(formatPeriodLabel(selectedDate, selectedPeriod));
 
@@ -45,20 +39,9 @@
 		};
 	});
 
-	const categoryStatsQuery = $derived.by(() => {
-		if (!statsParams) return null;
-		return getCategoryStats(statsParams);
-	});
-
-	const activityStatsQuery = $derived.by(() => {
-		if (!statsParams) return null;
-		return getActivityStats(statsParams);
-	});
-
-	const overviewStatsQuery = $derived.by(() => {
-		if (!statsParams) return null;
-		return getOverviewStats(statsParams);
-	});
+	const categoryStatsQuery = $derived(statsParams && getCategoryStats(statsParams));
+	const activityStatsQuery = $derived(statsParams && getActivityStats(statsParams));
+	const overviewStatsQuery = $derived(statsParams && getOverviewStats(statsParams));
 
 	const categoryStats = $derived(categoryStatsQuery?.current ?? []);
 	const activityStats = $derived(activityStatsQuery?.current ?? []);
@@ -126,7 +109,7 @@
 							/>
 						</div>
 
-						<ActivityStatsCard activities={activityStats} onActivityClick={handleActivityClick} />
+						<ActivityStatsCard activities={activityStats} onActivityClick={openStatistics} />
 					</div>
 				{/if}
 			</div>
@@ -144,11 +127,3 @@
 		</div>
 	</div>
 </div>
-
-{#if data.user}
-	<ActivityStatisticsDrawer
-		bind:open={statisticsDrawerOpen}
-		activity={selectedActivity}
-		onOpenChange={(open) => (statisticsDrawerOpen = open)}
-	/>
-{/if}

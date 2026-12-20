@@ -74,27 +74,33 @@ export const activityCategory = table(
 	(table) => [t.unique().on(table.activityId, table.categoryId)]
 );
 
-export const timeSession = table('time_session', {
-	id: t.integer('id').primaryKey({ autoIncrement: true }),
-	activityId: t
-		.integer('activity_id')
-		.notNull()
-		.references(() => activity.id, { onDelete: 'cascade' }),
-	userId: t
-		.text('user_id')
-		.notNull()
-		.references(() => user.id, { onDelete: 'cascade' }),
-	startedAt: t
-		.integer('started_at', { mode: 'timestamp' })
-		.notNull()
-		.$defaultFn(() => new Date()),
-	stoppedAt: t.integer('stopped_at', { mode: 'timestamp' }),
-	duration: t.integer('duration'),
-	isActive: t.integer('is_active', { mode: 'boolean' }).default(true).notNull(),
-	notes: t.text('notes'),
+export const timeSession = table(
+	'time_session',
+	{
+		id: t.integer('id').primaryKey({ autoIncrement: true }),
+		activityId: t
+			.integer('activity_id')
+			.notNull()
+			.references(() => activity.id, { onDelete: 'cascade' }),
+		userId: t
+			.text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		startedAt: t
+			.integer('started_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+		stoppedAt: t.integer('stopped_at', { mode: 'timestamp' }),
+		duration: t.integer('duration'),
+		isActive: t.integer('is_active', { mode: 'boolean' }).default(true).notNull(),
+		notes: t.text('notes'),
 
-	...timestamps
-});
+		...timestamps
+	},
+	(table) => [
+		t.index('time_session_activity_history').on(table.activityId, table.startedAt, table.id)
+	]
+);
 
 export const insertCategorySchema = createInsertSchema(category, {
 	name: v.pipe(

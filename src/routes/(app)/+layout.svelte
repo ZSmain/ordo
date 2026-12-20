@@ -1,10 +1,32 @@
 <script lang="ts">
+	import ActivitySessionsDrawer from '#lib/components/sessions/ActivitySessionsDrawer.svelte';
+	import {
+		setActivityDrawers,
+		type DrawerActivity
+	} from '#lib/components/stats/activity-drawers.js';
+	import ActivityStatisticsDrawer from '#lib/components/stats/ActivityStatisticsDrawer.svelte';
+	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { Calendar, ChartColumn, Settings, Timer } from '@lucide/svelte';
 
 	let { children } = $props();
+
+	let statisticsActivity = $state.raw<DrawerActivity | null>(null);
+	let sessionsActivity = $state.raw<DrawerActivity | null>(null);
+	let statisticsOpen = $state(false);
+	let sessionsOpen = $state(false);
+
+	setActivityDrawers({
+		openStatistics({ id, name, icon }) {
+			statisticsActivity = { id, name, icon };
+			statisticsOpen = true;
+		},
+		openSessions({ id, name, icon }) {
+			sessionsActivity = { id, name, icon };
+			sessionsOpen = true;
+		}
+	});
 
 	// Settings is last: the rail pins it to the bottom, the sidebar and mobile nav list all four.
 	const links = [
@@ -15,7 +37,7 @@
 	];
 </script>
 
-<div class="flex h-dvh flex-col overflow-hidden bg-muted md:flex-row">
+<div class="flex h-dvh flex-col overflow-hidden bg-muted md:flex-row dark:bg-background">
 	<Toaster position="top-right" />
 
 	<!-- Navigation Rail (Mid screens) -->
@@ -131,3 +153,15 @@
 		</div>
 	</nav>
 </div>
+
+{#if statisticsActivity}
+	{#key statisticsActivity.id}
+		<ActivityStatisticsDrawer bind:open={statisticsOpen} activity={statisticsActivity} />
+	{/key}
+{/if}
+{#if sessionsActivity}
+	<!-- Each opening gets a fresh portal above any already-mounted Statistics drawer. -->
+	{#key sessionsActivity}
+		<ActivitySessionsDrawer bind:open={sessionsOpen} activity={sessionsActivity} />
+	{/key}
+{/if}

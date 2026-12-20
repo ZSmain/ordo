@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -31,7 +32,7 @@
 	<title>Sign In - Ordo</title>
 </svelte:head>
 
-<div class="flex flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
+<div class="flex min-h-dvh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
 	<div class="flex w-full max-w-sm flex-col gap-6">
 		<a href={resolve('/(app)')} class="flex items-center gap-2 self-center font-medium"> Ordo </a>
 
@@ -44,7 +45,7 @@
 				<Card.Content>
 					<div class="grid gap-6">
 						<div class="flex flex-col gap-4">
-							<form method="POST" action="?/signInSocial" use:enhance>
+							<form method="POST" action="?/signInSocial" {@attach fromAction(enhance)}>
 								<input type="hidden" name="provider" value="google" />
 								<input type="hidden" name="redirectTo" value={redirectTo} />
 								<Button type="submit" variant="outline" class="w-full">
@@ -71,7 +72,7 @@
 								Or continue with
 							</span>
 						</div>
-						<form method="POST" action="?/signInEmail" use:enhance>
+						<form method="POST" action="?/signInEmail" {@attach fromAction(enhance)}>
 							<input type="hidden" name="redirectTo" value={redirectTo} />
 							<div class="grid gap-6">
 								<div class="grid gap-3">

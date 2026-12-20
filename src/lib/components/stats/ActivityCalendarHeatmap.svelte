@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getActivityStatistics } from '#lib/api/stats.remote.js';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
 	import { parseDateKey, todayDateKey, toDateKey } from '#lib/goals/index.js';
@@ -14,7 +15,6 @@
 		toCalendarChartPoints
 	} from '#lib/stats/calendar.js';
 	import { formatDuration } from '#lib/time/index.js';
-	import { getActivityStatistics } from '../../../routes/(app)/stats/stats.remote';
 	import ActivityGoalSummary from './ActivityGoalSummary.svelte';
 
 	interface Props {
@@ -159,10 +159,8 @@
 									style={`grid-template-rows: repeat(7, ${calendarCellSize}px); grid-template-columns: repeat(${month.weekCount}, ${calendarCellSize}px); gap: ${calendarCellGap}px;`}
 								>
 									{#each month.cells as cell (cell.key)}
-										{@const tooltip = formatCalendarCellTooltip(
-											cell.date,
-											cell.duration,
-											cell.goalHit
+										{const tooltip = $derived(
+											formatCalendarCellTooltip(cell.date, cell.duration, cell.goalHit)
 										)}
 										<div
 											class="relative rounded-sm border"

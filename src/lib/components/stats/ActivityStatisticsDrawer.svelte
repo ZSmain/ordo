@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
+	import { getActivityStatistics } from '#lib/api/stats.remote.js';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -8,32 +9,24 @@
 		addDays,
 		formatDateKey,
 		monthBounds,
-		parseDateKey,
 		todayDateKey,
-		toDateKey,
 		weekBounds
 	} from '#lib/goals/index.js';
 	import { formatDuration } from '#lib/time/index.js';
-	import { Calendar, ChartBar, ChevronDown, Timer } from '@lucide/svelte';
+	import { ArrowRight, Calendar, ChartBar, ChevronDown, Timer } from '@lucide/svelte';
 	import { scaleBand } from 'd3-scale';
 	import { BarChart } from 'layerchart';
 	import { cubicInOut } from 'svelte/easing';
-	import { getActivityStatistics } from '../../../routes/(app)/stats/stats.remote';
+	import { getActivityDrawers, type DrawerActivity } from './activity-drawers.js';
 	import ActivityCalendarHeatmap from './ActivityCalendarHeatmap.svelte';
-
-	interface ActivityInfo {
-		id: number;
-		name: string;
-		icon: string;
-	}
 
 	interface Props {
 		open: boolean;
-		activity: ActivityInfo | null;
-		onOpenChange?: (open: boolean) => void;
+		activity: DrawerActivity;
 	}
 
-	let { open = $bindable(), activity, onOpenChange }: Props = $props();
+	let { open = $bindable(), activity }: Props = $props();
+	const { openSessions } = getActivityDrawers();
 
 	type PeriodType = 'year' | 'month' | 'week' | 'last7' | 'all';
 	type GranularityType = 'daily' | 'weekly' | 'monthly';
@@ -46,23 +39,13 @@
 		{ value: 'all', label: 'All Time' }
 	];
 
-	const granularityOptions: Record<PeriodType, { value: GranularityType; label: string }[]> = {
-		year: [
-			{ value: 'daily', label: 'Daily' },
-			{ value: 'weekly', label: 'Weekly' },
-			{ value: 'monthly', label: 'Monthly' }
-		],
-		month: [
-			{ value: 'daily', label: 'Daily' },
-			{ value: 'weekly', label: 'Weekly' }
-		],
-		week: [{ value: 'daily', label: 'Daily' }],
-		last7: [{ value: 'daily', label: 'Daily' }],
-		all: [
-			{ value: 'daily', label: 'Daily' },
-			{ value: 'weekly', label: 'Weekly' },
-			{ value: 'monthly', label: 'Monthly' }
-		]
+	const granularityLabels = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
+	const granularityOptions: Record<PeriodType, GranularityType[]> = {
+		year: ['daily', 'weekly', 'monthly'],
+		month: ['daily', 'weekly'],
+		week: ['daily'],
+		last7: ['daily'],
+		all: ['daily', 'weekly', 'monthly']
 	};
 
 	const defaultGranularity: Record<PeriodType, GranularityType> = {
@@ -73,32 +56,22 @@
 		all: 'monthly'
 	};
 
-	let selectedPeriod = $state<PeriodType>('year');
-	let selectedGranularity = $state<GranularityType>('monthly');
+	const filterButton = buttonVariants({ variant: 'outline', size: 'sm' });
+	let period = $state<PeriodType>('year');
+	let granularity = $derived(defaultGranularity[period]);
 
 	const chartConfig = {
 		duration: { label: 'Time', color: 'var(--chart-1)' }
 	} satisfies Chart.ChartConfig;
 
-	let todayStart = $derived.by(() => {
-		// Reading `open` intentionally refreshes the reference date each time the drawer opens.
-		void open;
-		return parseDateKey(todayDateKey());
-	});
-
-	let effectiveGranularity = $derived.by(() => {
-		const availableGranularities = granularityOptions[selectedPeriod];
-		const isValid = availableGranularities.some((g) => g.value === selectedGranularity);
-		return isValid ? selectedGranularity : defaultGranularity[selectedPeriod];
-	});
-
 	function getDateRange(period: PeriodType): { startDate?: string; endDate?: string } {
-		const today = toDateKey(todayStart);
+		const now = new Date();
+		const today = todayDateKey(now);
 
 		switch (period) {
 			case 'year':
 				return {
-					startDate: formatDateKey(todayStart.getFullYear(), 1, 1),
+					startDate: formatDateKey(now.getFullYear(), 1, 1),
 					endDate: today
 				};
 			case 'month':
@@ -108,7 +81,6 @@
 			case 'last7':
 				return { startDate: addDays(today, -6), endDate: today };
 			case 'all':
-			default:
 				return {};
 		}
 	}
@@ -125,41 +97,31 @@
 		});
 	}
 
-	let statisticsQuery = $derived.by(() => {
-		if (!open || !activity) return null;
+	const statisticsQuery = $derived.by(() => {
+		if (!open) return null;
 
-		const { startDate, endDate } = getDateRange(selectedPeriod);
+		const { startDate, endDate } = getDateRange(period);
 		return getActivityStatistics({
 			activityId: activity.id,
 			startDate,
 			endDate,
-			granularity: effectiveGranularity
+			granularity
 		});
 	});
 
-	let currentPeriodLabel = $derived(
-		periodOptions.find((p) => p.value === selectedPeriod)?.label || 'This Year'
+	const currentPeriodLabel = $derived(
+		periodOptions.find((option) => option.value === period)?.label
 	);
-
-	let currentGranularityLabel = $derived(
-		granularityOptions[selectedPeriod].find((g) => g.value === effectiveGranularity)?.label ||
-			'Daily'
-	);
-
-	function handlePeriodChange(period: PeriodType) {
-		selectedPeriod = period;
-		selectedGranularity = defaultGranularity[period];
-	}
 </script>
 
-<Drawer.Root {open} {onOpenChange}>
+<Drawer.Root bind:open>
 	<Drawer.Content class="drawer-expanded">
 		<div class="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col overflow-hidden">
 			<Drawer.Header class="pb-2">
 				<Drawer.Title class="text-center">
 					<div class="mb-1 flex items-center justify-center gap-2">
-						<span class="text-xl">{activity?.icon}</span>
-						<span class="font-semibold">{activity?.name}</span>
+						<span class="text-xl">{activity.icon}</span>
+						<span class="font-semibold">{activity.name}</span>
 					</div>
 					<div
 						class="flex items-center justify-center gap-2 text-sm font-normal text-muted-foreground"
@@ -172,18 +134,16 @@
 
 			<div class="flex items-center justify-center gap-2 px-4 pb-3">
 				<DropdownMenu.Root>
-					<DropdownMenu.Trigger>
-						<Button variant="outline" size="sm" class="gap-1">
-							<Calendar class="h-3.5 w-3.5" />
-							{currentPeriodLabel}
-							<ChevronDown class="h-3.5 w-3.5" />
-						</Button>
+					<DropdownMenu.Trigger class={filterButton}>
+						<Calendar class="size-3.5" />
+						{currentPeriodLabel}
+						<ChevronDown class="size-3.5" />
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content>
 						{#each periodOptions as option (option.value)}
 							<DropdownMenu.Item
-								onclick={() => handlePeriodChange(option.value)}
-								class={selectedPeriod === option.value ? 'bg-accent' : ''}
+								onSelect={() => (period = option.value)}
+								class={period === option.value ? 'bg-accent' : ''}
 							>
 								{option.label}
 							</DropdownMenu.Item>
@@ -192,19 +152,17 @@
 				</DropdownMenu.Root>
 
 				<DropdownMenu.Root>
-					<DropdownMenu.Trigger>
-						<Button variant="outline" size="sm" class="gap-1">
-							{currentGranularityLabel}
-							<ChevronDown class="h-3.5 w-3.5" />
-						</Button>
+					<DropdownMenu.Trigger class={filterButton}>
+						{granularityLabels[granularity]}
+						<ChevronDown class="size-3.5" />
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content>
-						{#each granularityOptions[selectedPeriod] as option (option.value)}
+						{#each granularityOptions[period] as option (option)}
 							<DropdownMenu.Item
-								onclick={() => (selectedGranularity = option.value)}
-								class={effectiveGranularity === option.value ? 'bg-accent' : ''}
+								onSelect={() => (granularity = option)}
+								class={granularity === option ? 'bg-accent' : ''}
 							>
-								{option.label}
+								{granularityLabels[option]}
 							</DropdownMenu.Item>
 						{/each}
 					</DropdownMenu.Content>
@@ -214,7 +172,7 @@
 			<ScrollArea class="min-h-0 flex-1">
 				<div class="space-y-4 px-4 pb-8">
 					{#if statisticsQuery}
-						{#if statisticsQuery.loading}
+						{#if statisticsQuery.loading && !statisticsQuery.current}
 							<div class="py-8 text-center">
 								<p class="text-muted-foreground">Loading statistics...</p>
 							</div>
@@ -223,11 +181,11 @@
 								<p class="text-destructive">Failed to load statistics</p>
 							</div>
 						{:else}
-							{@const statistics = statisticsQuery.current}
+							{const statistics = $derived(statisticsQuery.current)}
 							{#if statistics}
-								{@const chartData = statistics.chartData}
+								{const chartData = $derived(statistics.chartData)}
 
-								<ActivityCalendarHeatmap {open} activityId={activity?.id ?? null} />
+								<ActivityCalendarHeatmap {open} activityId={activity.id} />
 
 								{#if statistics.totalSessions === 0 && chartData.length === 0}
 									<div class="py-4 text-center">
@@ -236,7 +194,7 @@
 								{/if}
 
 								{#if chartData.length > 0}
-									{@const minWidth = Math.max(320, chartData.length * 28)}
+									{const minWidth = $derived(Math.max(320, chartData.length * 28))}
 									<div class="rounded-lg border bg-card p-4">
 										<h3 class="mb-3 text-sm font-medium text-muted-foreground">
 											Time Distribution
@@ -353,13 +311,16 @@
 								{/if}
 							{/if}
 						{/if}
-					{:else}
-						<div class="py-8 text-center">
-							<p class="text-muted-foreground">Select an activity to view statistics.</p>
-						</div>
 					{/if}
 				</div>
 			</ScrollArea>
+
+			<Drawer.Footer class="shrink-0 border-t py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+				<Button variant="ghost" aria-haspopup="dialog" onclick={() => openSessions(activity)}>
+					View all sessions
+					<ArrowRight aria-hidden="true" class="rtl:rotate-180" />
+				</Button>
+			</Drawer.Footer>
 		</div>
 	</Drawer.Content>
 </Drawer.Root>

@@ -5,10 +5,10 @@
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
-	import { getDayRange } from '#lib/stats/period.js';
-	import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
+	import { formatPeriodLabel, getDayRange } from '#lib/stats/period.js';
+	import { getLocalTimeZone, today } from '@internationalized/date';
 	import { CalendarIcon, ChevronLeft, ChevronRight, Plus } from '@lucide/svelte';
-	import { formatDuration, formatLongDate } from '#lib/time/index.js';
+	import { formatDuration } from '#lib/time/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -22,20 +22,6 @@
 		const { start, end } = getDayRange(selectedDateValue);
 		return getSessionsForDate({ start: start.toISOString(), end: end.toISOString() });
 	});
-
-	function formatDisplayDate(dateValue: CalendarDate) {
-		const todayDate = today(getLocalTimeZone());
-
-		if (dateValue.compare(todayDate) === 0) {
-			return 'Today';
-		} else if (dateValue.compare(todayDate.subtract({ days: 1 })) === 0) {
-			return 'Yesterday';
-		} else if (dateValue.compare(todayDate.add({ days: 1 })) === 0) {
-			return 'Tomorrow';
-		} else {
-			return formatLongDate(dateValue);
-		}
-	}
 
 	function goToPreviousDay() {
 		selectedDateValue = selectedDateValue.subtract({ days: 1 });
@@ -63,10 +49,6 @@
 	function getTotalDuration(sessions: { duration: number | null }[]) {
 		return sessions.reduce((total, session) => total + (session.duration || 0), 0);
 	}
-
-	function handleSessionUpdated() {
-		sessionsQuery?.refresh();
-	}
 </script>
 
 <svelte:head>
@@ -86,7 +68,7 @@
 		</div>
 	{/snippet}
 
-	{@const sessions = sessionsQuery?.current ?? []}
+	{const sessions = $derived(sessionsQuery?.current ?? [])}
 
 	<div
 		class={[
@@ -121,7 +103,7 @@
 							</div>
 						{:else}
 							{#each sessions as session (session.id)}
-								<SessionCard {session} onSessionUpdated={handleSessionUpdated} />
+								<SessionCard {session} />
 							{/each}
 						{/if}
 					</div>
@@ -131,7 +113,7 @@
 
 		<div class="border-t px-4 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
 			<div class="flex items-center justify-between">
-				<Button variant="outline" size="icon" onclick={goToPreviousDay}>
+				<Button variant="outline" size="icon" aria-label="Previous day" onclick={goToPreviousDay}>
 					<ChevronLeft class="size-4" />
 				</Button>
 
@@ -140,7 +122,7 @@
 						class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
 					>
 						<CalendarIcon class="size-4" />
-						<span class="font-medium">{formatDisplayDate(selectedDateValue)}</span>
+						<span class="font-medium">{formatPeriodLabel(selectedDateValue, 'day')}</span>
 					</Dialog.Trigger>
 					<Dialog.Content class="w-auto max-w-fit">
 						<Dialog.Header>
@@ -157,7 +139,13 @@
 					</Dialog.Content>
 				</Dialog.Root>
 
-				<Button variant="outline" size="icon" onclick={goToNextDay} disabled={!canGoToNextDay()}>
+				<Button
+					variant="outline"
+					size="icon"
+					aria-label="Next day"
+					onclick={goToNextDay}
+					disabled={!canGoToNextDay()}
+				>
 					<ChevronRight class="size-4" />
 				</Button>
 			</div>
@@ -181,10 +169,5 @@
 </svelte:boundary>
 
 {#if data.user}
-	<AddSessionDrawer
-		bind:open={addSessionOpen}
-		selectedDate={selectedDateValue}
-		onOpenChange={(open) => (addSessionOpen = open)}
-		onSessionCreated={handleSessionUpdated}
-	/>
+	<AddSessionDrawer bind:open={addSessionOpen} selectedDate={selectedDateValue} />
 {/if}
