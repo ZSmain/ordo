@@ -7,7 +7,7 @@ import { getDb } from '#lib/server/db/index.js';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
-	event.locals.db = getDb(env.ordo_db, DATABASE_URL);
+	event.locals.db = getDb(env.DB, DATABASE_URL);
 	event.locals.auth = createAuth(event.locals.db);
 
 	const { auth } = event.locals;

@@ -81,18 +81,17 @@ A simple time tracking application inspired by "Simple Time Tracker" mobile appl
 
 ### Cloudflare D1 notes
 
-- Local development with `pnpm dev` reads `DATABASE_URL` and therefore uses the
-  `local.db` file in the project root.
-- When you run `pnpm run preview` (or `wrangler dev`), Wrangler spins up a
-  Miniflare D1 database under
-  `.wrangler/state/v3/d1/miniflare-D1DatabaseObject/*.sqlite`. Apply migrations
-  to that instance with:
+- Local development with `pnpm dev` uses the local D1 database bound as `DB` in
+  `cloudflare.config.ts`, persisted under `.cloudflare/state/`. If no D1 binding
+  is available, the app falls back to `DATABASE_URL` and the `local.db` file in
+  the project root.
+- Apply migrations to the local D1 instance with:
 
   ```sh
-  pnpm dlx wrangler d1 migrations apply ordo_db --local
+  pnpm exec cf d1 migrations apply 4db33866-d7e1-40f8-9016-c97959da4e22 --local --dir ./drizzle
   ```
 
-  Replace `--local` with `--remote` when targeting your production D1 database.
+  Omit `--local` when targeting your production D1 database.
 
 ## Building
 
