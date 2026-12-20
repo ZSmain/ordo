@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import ActivitySessionsDrawer from '#lib/components/sessions/ActivitySessionsDrawer.svelte';
 	import {
 		setActivityDrawers,
@@ -8,6 +6,8 @@
 	} from '#lib/components/stats/activity-drawers.js';
 	import ActivityStatisticsDrawer from '#lib/components/stats/ActivityStatisticsDrawer.svelte';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { Calendar, ChartColumn, Settings, Timer } from '@lucide/svelte';
 
 	let { children } = $props();
@@ -37,7 +37,7 @@
 	];
 </script>
 
-<div class="flex h-dvh flex-col overflow-hidden bg-muted md:flex-row">
+<div class="flex h-dvh flex-col overflow-hidden bg-muted md:flex-row dark:bg-background">
 	<Toaster position="top-right" />
 
 	<!-- Navigation Rail (Mid screens) -->
