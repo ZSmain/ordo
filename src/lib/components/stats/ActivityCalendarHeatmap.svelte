@@ -159,10 +159,8 @@
 									style={`grid-template-rows: repeat(7, ${calendarCellSize}px); grid-template-columns: repeat(${month.weekCount}, ${calendarCellSize}px); gap: ${calendarCellGap}px;`}
 								>
 									{#each month.cells as cell (cell.key)}
-										{@const tooltip = formatCalendarCellTooltip(
-											cell.date,
-											cell.duration,
-											cell.goalHit
+										{const tooltip = $derived(
+											formatCalendarCellTooltip(cell.date, cell.duration, cell.goalHit)
 										)}
 										<div
 											class="relative rounded-sm border"

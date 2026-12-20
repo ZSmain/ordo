@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -44,7 +45,7 @@
 				<Card.Content>
 					<div class="grid gap-6">
 						<div class="flex flex-col gap-4">
-							<form method="POST" action="?/signInSocial" use:enhance>
+							<form method="POST" action="?/signInSocial" {@attach fromAction(enhance)}>
 								<input type="hidden" name="provider" value="google" />
 								<input type="hidden" name="redirectTo" value={redirectTo} />
 								<Button type="submit" variant="outline" class="w-full">
@@ -71,7 +72,7 @@
 								Or continue with
 							</span>
 						</div>
-						<form method="POST" action="?/signInEmail" use:enhance>
+						<form method="POST" action="?/signInEmail" {@attach fromAction(enhance)}>
 							<input type="hidden" name="redirectTo" value={redirectTo} />
 							<div class="grid gap-6">
 								<div class="grid gap-3">

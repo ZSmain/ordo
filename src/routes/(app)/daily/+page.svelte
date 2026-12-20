@@ -68,7 +68,7 @@
 		</div>
 	{/snippet}
 
-	{@const sessions = sessionsQuery?.current ?? []}
+	{const sessions = $derived(sessionsQuery?.current ?? [])}
 
 	<div
 		class={[

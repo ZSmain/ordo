@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { exportSessionsCsv, importSessionsCsv } from '#lib/api/csv.remote.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -179,7 +180,7 @@
 		<Separator />
 
 		<div class="space-y-3">
-			<form method="POST" action="?/signOut" use:enhance>
+			<form method="POST" action="?/signOut" {@attach fromAction(enhance)}>
 				<Button
 					variant="outline"
 					type="submit"
@@ -237,7 +238,12 @@
 							</div>
 						{/if}
 					</div>
-					<form method="POST" action="?/deleteAccount" use:enhance class="contents">
+					<form
+						method="POST"
+						action="?/deleteAccount"
+						{@attach fromAction(enhance)}
+						class="contents"
+					>
 						<Dialog.Footer class="gap-2">
 							<Button variant="outline" type="button" onclick={closeDeleteDialog}>Cancel</Button>
 							<Button variant="destructive" type="submit">

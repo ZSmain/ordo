@@ -181,9 +181,9 @@
 								<p class="text-destructive">Failed to load statistics</p>
 							</div>
 						{:else}
-							{@const statistics = statisticsQuery.current}
+							{const statistics = $derived(statisticsQuery.current)}
 							{#if statistics}
-								{@const chartData = statistics.chartData}
+								{const chartData = $derived(statistics.chartData)}
 
 								<ActivityCalendarHeatmap {open} activityId={activity.id} />
 
@@ -194,7 +194,7 @@
 								{/if}
 
 								{#if chartData.length > 0}
-									{@const minWidth = Math.max(320, chartData.length * 28)}
+									{const minWidth = $derived(Math.max(320, chartData.length * 28))}
 									<div class="rounded-lg border bg-card p-4">
 										<h3 class="mb-3 text-sm font-medium text-muted-foreground">
 											Time Distribution

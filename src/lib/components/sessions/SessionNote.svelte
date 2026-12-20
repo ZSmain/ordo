@@ -30,7 +30,7 @@
 	</p>
 {/key}
 {#if clipped || expanded}
-	{@const toggle = expanded ? 'Show less' : 'Show more'}
+	{const toggle = $derived(expanded ? 'Show less' : 'Show more')}
 	<button
 		type="button"
 		class="min-h-7 text-xs font-medium text-foreground hover:underline"

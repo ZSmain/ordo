@@ -184,7 +184,7 @@
 </div>
 
 {#if action}
-	{@const session = { ...action.session, activity }}
+	{const session = $derived({ ...action.session, activity })}
 	{#if action.type === 'modify'}
 		<ModifySessionDrawer
 			open
