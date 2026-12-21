@@ -144,9 +144,7 @@ export function parseDateTime(value: string): Date | null {
 	const trimmed = value.trim();
 	if (!trimmed) return null;
 	// Accept "YYYY-MM-DD HH:MM:SS" and ISO-like forms
-	const match = trimmed.match(
-		/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/
-	);
+	const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
 	if (match) {
 		const [, y, m, d, hh, mm, ss] = match;
 		const date = new Date(
@@ -170,7 +168,6 @@ export function formatDurationHMS(totalSeconds: number): string {
 	const seconds = safe % 60;
 	return `${hours}:${minutes}:${seconds}`;
 }
-
 
 export function parseCategories(value: string): string[] {
 	return value

@@ -5,6 +5,18 @@
 		"strict": true,
 		"types": ["$app/types", "node"]
 	},
-	"include": ["src", "vite.config.ts", ".cloudflare/types", "drizzle.config.ts", "cloudflare.config.ts"],
-	"exclude": ["src/service-worker"]
+	"include": [
+		"src",
+		"vite.config.ts",
+		".cloudflare/types",
+		"drizzle.config.ts",
+		"cloudflare.config.ts"
+	],
+	"exclude": ["src/service-worker"],
+	"contentMappers": [
+		{
+			"package": "@sveltejs/ts-content-mapper",
+			"include": ["src/**/*"]
+		}
+	]
 }
