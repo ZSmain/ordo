@@ -1,14 +1,10 @@
 {
-  "mcp": {
-    "servers": {
-      "svelte-devtools": {
-        "type": "local",
-        "command": [
-          "npx",
-          "@sveltejs/vite-devtools-svelte",
-          "mcp"
-        ]
-      }
-    }
-  }
+	"mcp": {
+		"servers": {
+			"svelte-devtools": {
+				"type": "local",
+				"command": ["npx", "@sveltejs/vite-devtools-svelte", "mcp"]
+			}
+		}
+	}
 }

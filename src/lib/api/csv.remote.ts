@@ -21,12 +21,7 @@ import {
 	parseCsv,
 	parseDateTime
 } from '#lib/server/csv.js';
-import {
-	activity,
-	activityCategory,
-	category,
-	timeSession
-} from '#lib/server/db/schema.js';
+import { activity, activityCategory, category, timeSession } from '#lib/server/db/schema.js';
 import type { DrizzleClient } from '#lib/server/db/index.js';
 import { getRemoteContext } from '#lib/server/remote-context.js';
 import { getSessionsForDate } from '#lib/api/daily.remote.js';
@@ -70,13 +65,13 @@ export const exportSessionsCsv = query(async () => {
 		.orderBy(timeSession.startedAt)
 		.all();
 
-	const categoriesByActivityId = await getCategoriesForActivityIds(
-		db,
-		[...new Set(rows.map((row: { activityId: number }) => row.activityId))] as number[]
-	);
+	const categoriesByActivityId = await getCategoriesForActivityIds(db, [
+		...new Set(rows.map((row: { activityId: number }) => row.activityId))
+	] as number[]);
 
 	const csv = formatCsv(
-		rows.map((row: {
+		rows.map(
+			(row: {
 				activityName: string;
 				startedAt: Date;
 				stoppedAt: Date | null;
@@ -84,24 +79,26 @@ export const exportSessionsCsv = query(async () => {
 				notes: string | null;
 				activityId: number;
 			}) => {
-			const startedAt = row.startedAt;
-			const stoppedAt = row.stoppedAt as Date;
-			const durationSeconds =
-				row.duration ?? Math.max(0, Math.floor((stoppedAt.getTime() - startedAt.getTime()) / 1000));
-			const categories = (categoriesByActivityId.get(row.activityId) ?? [])
-				.map((c) => c.name)
-				.join(', ');
+				const startedAt = row.startedAt;
+				const stoppedAt = row.stoppedAt as Date;
+				const durationSeconds =
+					row.duration ??
+					Math.max(0, Math.floor((stoppedAt.getTime() - startedAt.getTime()) / 1000));
+				const categories = (categoriesByActivityId.get(row.activityId) ?? [])
+					.map((c) => c.name)
+					.join(', ');
 
-			return {
-				activityName: row.activityName,
-				timeStarted: formatDateTime(startedAt),
-				timeEnded: formatDateTime(stoppedAt),
-				comment: row.notes ?? '',
-				categories,
-				duration: formatDurationHMS(durationSeconds),
-				durationMinutes: String(Math.floor(durationSeconds / 60))
-			};
-		})
+				return {
+					activityName: row.activityName,
+					timeStarted: formatDateTime(startedAt),
+					timeEnded: formatDateTime(stoppedAt),
+					comment: row.notes ?? '',
+					categories,
+					duration: formatDurationHMS(durationSeconds),
+					durationMinutes: String(Math.floor(durationSeconds / 60))
+				};
+			}
+		)
 	);
 
 	return {
@@ -198,13 +195,19 @@ export const importSessionsCsv = command(
 		const existingSessionKeys = new Set(
 			existingSessions
 				.filter(
-					(s: { activityId: number; startedAt: Date; stoppedAt: Date | null }): s is {
+					(s: {
+						activityId: number;
+						startedAt: Date;
+						stoppedAt: Date | null;
+					}): s is {
 						activityId: number;
 						startedAt: Date;
 						stoppedAt: Date;
 					} => s.stoppedAt !== null
 				)
-				.map((s: { activityId: number; startedAt: Date; stoppedAt: Date }) => sessionKey(s.activityId, s.startedAt, s.stoppedAt))
+				.map((s: { activityId: number; startedAt: Date; stoppedAt: Date }) =>
+					sessionKey(s.activityId, s.startedAt, s.stoppedAt)
+				)
 		);
 
 		const activityCategoryRows = await db
@@ -217,7 +220,9 @@ export const importSessionsCsv = command(
 			.where(eq(activity.userId, userId))
 			.all();
 		const activityCategorySet = new Set(
-			activityCategoryRows.map((r: { activityId: number; categoryId: number }) => `${r.activityId}:${r.categoryId}`)
+			activityCategoryRows.map(
+				(r: { activityId: number; categoryId: number }) => `${r.activityId}:${r.categoryId}`
+			)
 		);
 
 		const newActivityNames = new Map<string, string>();
@@ -289,9 +294,7 @@ export const importSessionsCsv = command(
 
 		await runBatches(
 			db,
-			linksToCreate.map((link) =>
-				db.insert(activityCategory).values(link).onConflictDoNothing()
-			)
+			linksToCreate.map((link) => db.insert(activityCategory).values(link).onConflictDoNothing())
 		);
 
 		const sessionsToCreate: Array<typeof timeSession.$inferInsert> = [];
@@ -341,5 +344,6 @@ export const importSessionsCsv = command(
 			skipped,
 			activitiesCreated,
 			categoriesCreated
-		};	}
+		};
+	}
 );
