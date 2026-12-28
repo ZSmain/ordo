@@ -9,7 +9,6 @@
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
-	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { calendarDateToJSDate, formatDuration, jsDateToCalendarDate } from '#lib/time/index.js';
 	import type { ManualSessionDto, SessionDetailsDto } from '#lib/tracker/dtos.js';
@@ -54,6 +53,16 @@
 	const currentActivity = $derived(
 		activities.find((activity) => activity.id === activityId) ?? original?.activity
 	);
+
+	function revealFocusedField() {
+		const field = document.activeElement;
+		if (
+			(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
+			field.form?.id === formId
+		) {
+			field.scrollIntoView({ block: 'nearest' });
+		}
+	}
 
 	function inputTime(date: Date | null) {
 		return date?.toTimeString().slice(0, 5) ?? '';
@@ -133,10 +142,11 @@
 </script>
 
 <form
+	bind:clientHeight={null, revealFocusedField}
 	id={formId}
 	method="post"
 	onsubmit={handleSave}
-	class="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-hidden"
+	class="mx-auto min-h-0 w-full max-w-md flex-1 overflow-y-auto overscroll-contain"
 >
 	<Drawer.Header>
 		<Drawer.Title class="text-center">
@@ -246,50 +256,50 @@
 		</div>
 	</div>
 
-	<ScrollArea class="min-h-0 flex-1">
-		<div class="space-y-4 px-4 {original ? 'pb-4' : 'pb-6'}">
-			<SessionTimeField
-				label="START TIME"
-				bind:date={startDate}
-				bind:time={startTime}
-				{maxDate}
-				disabled={saving}
-			/>
-			<SessionTimeField
-				label="END TIME"
-				bind:date={endDate}
-				bind:time={endTime}
-				{maxDate}
-				disabled={saving}
-			/>
-			<div class="space-y-2">
-				<div class="flex items-baseline justify-between gap-3">
-					<Label for={notesId} class="text-sm font-medium">Notes (optional)</Label>
-					<span class="text-xs text-muted-foreground tabular-nums">
-						{notes.length.toLocaleString('en-US')} / {SESSION_NOTES_MAX_LENGTH.toLocaleString(
-							'en-US'
-						)}
-					</span>
-				</div>
-				<Textarea
-					id={notesId}
-					bind:value={notes}
-					rows={4}
-					maxlength={SESSION_NOTES_MAX_LENGTH}
-					disabled={saving}
-				/>
+	<div class="space-y-4 px-4 {original ? 'pb-4' : 'pb-6'}">
+		<SessionTimeField
+			label="START TIME"
+			bind:date={startDate}
+			bind:time={startTime}
+			{maxDate}
+			disabled={saving}
+		/>
+		<SessionTimeField
+			label="END TIME"
+			bind:date={endDate}
+			bind:time={endTime}
+			{maxDate}
+			disabled={saving}
+		/>
+		<div class="space-y-2">
+			<div class="flex items-baseline justify-between gap-3">
+				<Label for={notesId} class="text-sm font-medium">Notes (optional)</Label>
+				<span class="text-xs text-muted-foreground tabular-nums">
+					{notes.length.toLocaleString('en-US')} / {SESSION_NOTES_MAX_LENGTH.toLocaleString(
+						'en-US'
+					)}
+				</span>
 			</div>
+			<Textarea
+				class="field-sizing-fixed scroll-my-3 overflow-y-auto"
+				data-vaul-no-drag
+				id={notesId}
+				bind:value={notes}
+				rows={4}
+				maxlength={SESSION_NOTES_MAX_LENGTH}
+				disabled={saving}
+			/>
 		</div>
-	</ScrollArea>
-</form>
+	</div>
 
-<Drawer.Footer class="mx-auto w-full max-w-md shrink-0">
-	<Button type="submit" form={formId} size="lg" disabled={saving || !activityId}>
-		{#if original}
-			{saving ? 'Saving...' : 'Save Changes'}
-		{:else}
-			{saving ? 'Adding...' : 'Add Session'}
-		{/if}
-	</Button>
-	<Button size="lg" variant="outline" onclick={onClose} disabled={saving}>Cancel</Button>
-</Drawer.Footer>
+	<Drawer.Footer>
+		<Button type="submit" size="lg" disabled={saving || !activityId}>
+			{#if original}
+				{saving ? 'Saving...' : 'Save Changes'}
+			{:else}
+				{saving ? 'Adding...' : 'Add Session'}
+			{/if}
+		</Button>
+		<Button size="lg" variant="outline" onclick={onClose} disabled={saving}>Cancel</Button>
+	</Drawer.Footer>
+</form>
