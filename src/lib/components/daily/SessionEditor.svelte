@@ -1,9 +1,13 @@
 <script lang="ts">
+	import { assembleDailyActivities } from '#lib/db/catalog.js';
 	import {
-		createManualSession,
-		getActivitiesForUser,
-		updateSession
-	} from '#lib/api/daily.remote.js';
+		activitiesCollection,
+		activityCategoriesCollection,
+		categoriesCollection,
+		sessionsCollection,
+		tempId
+	} from '#lib/db/collections.js';
+	import { useLiveQuery } from '@tanstack/svelte-db';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
@@ -18,7 +22,6 @@
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import SessionTimeField from './SessionTimeField.svelte';
-	import { sessionViews } from './session-views.js';
 
 	interface Props {
 		selectedDate?: CalendarDate;
@@ -48,8 +51,19 @@
 	let saving = $state(false);
 	let error = $state<string | null>(null);
 
-	const activitiesQuery = $derived(getActivitiesForUser());
-	const activities = $derived(activitiesQuery.current ?? []);
+	const activitiesLiveQuery = useLiveQuery((q) => q.from({ activity: activitiesCollection }));
+	const categoriesLiveQuery = useLiveQuery((q) => q.from({ category: categoriesCollection }));
+	const linksLiveQuery = useLiveQuery((q) => q.from({ link: activityCategoriesCollection }));
+	const activitiesLoading = $derived(
+		activitiesLiveQuery.isLoading || categoriesLiveQuery.isLoading || linksLiveQuery.isLoading
+	);
+	const activities = $derived.by(() =>
+		assembleDailyActivities(
+			activitiesLiveQuery.data ?? [],
+			linksLiveQuery.data ?? [],
+			categoriesLiveQuery.data ?? []
+		)
+	);
 	const currentActivity = $derived(
 		activities.find((activity) => activity.id === activityId) ?? original?.activity
 	);
@@ -114,20 +128,42 @@
 		saving = true;
 		error = null;
 		try {
-			const values = {
-				activityId,
-				startedAt: startedAt.toISOString(),
-				stoppedAt: stoppedAt.toISOString(),
-				notes: notes.trim() || undefined
-			};
+			const selectedActivityId = activityId;
+			const durationSeconds = Math.floor((stoppedAt.getTime() - startedAt.getTime()) / 1000);
+			const sessionNotes = notes.trim() || null;
 			if (original) {
-				const updated = await updateSession({ sessionId: original.id, ...values }).updates(
-					...sessionViews
-				);
+				const transaction = sessionsCollection.update(original.id, (draft) => {
+					draft.activityId = selectedActivityId;
+					draft.startedAt = startedAt;
+					draft.stoppedAt = stoppedAt;
+					draft.duration = durationSeconds;
+					draft.isActive = false;
+					draft.notes = sessionNotes;
+				});
+				await transaction.when('settled');
+				const updated = sessionsCollection.get(original.id);
 				toast.success('Session updated');
-				onSessionUpdated?.(updated);
+				if (updated) {
+					onSessionUpdated?.({
+						id: updated.id,
+						activityId: updated.activityId,
+						startedAt: updated.startedAt,
+						stoppedAt: updated.stoppedAt,
+						duration: updated.duration,
+						notes: updated.notes
+					});
+				}
 			} else {
-				await createManualSession(values).updates(...sessionViews);
+				const transaction = sessionsCollection.insert({
+					id: tempId(),
+					activityId: selectedActivityId,
+					startedAt,
+					stoppedAt,
+					duration: durationSeconds,
+					isActive: false,
+					notes: sessionNotes
+				});
+				await transaction.when('settled');
 				toast.success('Session added successfully');
 			}
 			onClose();
@@ -185,9 +221,9 @@
 
 		<div class="space-y-2">
 			<Label for="{formId}-activity" class="text-sm font-medium">Activity</Label>
-			{#if !original && (activitiesQuery.loading || !activities.length)}
+			{#if !original && (activitiesLoading || !activities.length)}
 				<div class="rounded-md border p-3 text-center text-sm text-muted-foreground">
-					{activitiesQuery.loading
+					{activitiesLoading
 						? 'Loading activities...'
 						: 'No activities found. Create an activity first.'}
 				</div>
@@ -219,7 +255,7 @@
 						<Command.Root value={String(activityId ?? '')}>
 							<Command.Input placeholder="Search activities..." />
 							<Command.List>
-								{#if activitiesQuery.loading}
+								{#if activitiesLoading}
 									<div class="py-6 text-center text-sm text-muted-foreground">
 										Loading activities...
 									</div>

@@ -11,6 +11,18 @@ importers:
       '@libsql/client':
         specifier: ^0.18.0
         version: 0.18.0
+      '@tanstack/db':
+        specifier: 1.0.0-rc.1.10
+        version: 1.0.0-rc.1.10(typescript@7.1.2)
+      '@tanstack/query-core':
+        specifier: ^5.109.0
+        version: 5.109.0
+      '@tanstack/query-db-collection':
+        specifier: ^1.5.5
+        version: 1.5.5(@tanstack/db@1.0.0-rc.1.10(typescript@7.1.2))(@tanstack/query-core@5.109.0)(typescript@7.1.2)
+      '@tanstack/svelte-db':
+        specifier: 1.0.0-rc.1.10
+        version: 1.0.0-rc.1.10(svelte@5.62.0(@typescript-eslint/types@8.76.0))(typescript@7.1.2)
       better-auth:
         specifier: ^1.7.31
         version: 1.7.31(@opentelemetry/api@1.9.1)(@sveltejs/kit@3.5.3(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.62.0(@typescript-eslint/types@8.76.0))(vite@8.4.4))(svelte@5.62.0(@typescript-eslint/types@8.76.0))(typescript@7.1.2)(vite@8.4.4))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261216.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(kysely@0.29.10))(svelte@5.62.0(@typescript-eslint/types@8.76.0))
@@ -1528,6 +1540,44 @@ packages:
     resolution: {integrity: sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
+
+  '@tanstack/db-ivm@1.0.0-rc.1.7':
+    resolution: {integrity: sha512-zkCAJirgTy+EU/VFtrtxEDb3u0D9iHDiGpIKq1jr3PPRafUlqESzJpTBTvbXuey6gGDUSSxlm4vhrOqfXhbosQ==}
+    peerDependencies:
+      typescript: '>=4.7'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@tanstack/db@1.0.0-rc.1.10':
+    resolution: {integrity: sha512-rUBQ0PhbZo5DeLLmxq4D3ObDpdaZLBLYXNQw2TYQtMhqZ3vENYZlhvDgRCbSuIoHKtANR06wprUN167LOcRzsQ==}
+    peerDependencies:
+      typescript: '>=4.7'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@tanstack/pacer-lite@0.3.0':
+    resolution: {integrity: sha512-+YeHKWX5Zd1Irga2smwAolGtzOcf8VVYhM2QI5XEA5TN58iKKufTjhvrbTCEgLLglR1ynHMGVT/l4m5PkwOdaw==}
+    engines: {node: '>=20'}
+
+  '@tanstack/query-core@5.109.0':
+    resolution: {integrity: sha512-D4HU6uqb2+PQfew0sr2nPJNrN3r10DNohrrlRoqaPXu8UznIt0VlIpfVRAlihfnmt3J0clIc/inD5qja5c2Weg==}
+
+  '@tanstack/query-db-collection@1.5.5':
+    resolution: {integrity: sha512-JzJrJbBPP9zUtfAQncGZcE1bsvn1BnBoqJ+MQ5TPU70WudJ69X/wr0DQXhkA2fcIY7XHagaCxN5FjCdf7E3yTA==}
+    peerDependencies:
+      '@tanstack/db': ^1.0.0-rc.0
+      '@tanstack/query-core': ^5.90.15
+      typescript: '>=4.7'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@tanstack/svelte-db@1.0.0-rc.1.10':
+    resolution: {integrity: sha512-4hvVrfwCHWW+ySKmfaQhyQIqU/M7jubXv/ApmMVheQ4QmTWLrL0MkU3Lwg+PQGtERiwkJ6re0U8CJy4SHRb1rA==}
+    peerDependencies:
+      svelte: ^5.0.0
 
   '@types/d3-array@3.2.2':
     resolution: {integrity: sha512-hOLWVbm7uRza0BYXpIIW5pxfrKe0W+D5lrFiAEYR+pb6w3N2SwSMaJbXdUfSEv+dT4MfHBLtn5js0LAWaO6otw==}
@@ -4391,6 +4441,37 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
       vite: 8.4.4(@types/node@26.6.12)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
+
+  '@tanstack/db-ivm@1.0.0-rc.1.7(typescript@7.1.2)':
+    optionalDependencies:
+      typescript: 7.1.2
+
+  '@tanstack/db@1.0.0-rc.1.10(typescript@7.1.2)':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      '@tanstack/db-ivm': 1.0.0-rc.1.7(typescript@7.1.2)
+      '@tanstack/pacer-lite': 0.3.0
+    optionalDependencies:
+      typescript: 7.1.2
+
+  '@tanstack/pacer-lite@0.3.0': {}
+
+  '@tanstack/query-core@5.109.0': {}
+
+  '@tanstack/query-db-collection@1.5.5(@tanstack/db@1.0.0-rc.1.10(typescript@7.1.2))(@tanstack/query-core@5.109.0)(typescript@7.1.2)':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      '@tanstack/db': 1.0.0-rc.1.10(typescript@7.1.2)
+      '@tanstack/query-core': 5.109.0
+    optionalDependencies:
+      typescript: 7.1.2
+
+  '@tanstack/svelte-db@1.0.0-rc.1.10(svelte@5.62.0(@typescript-eslint/types@8.76.0))(typescript@7.1.2)':
+    dependencies:
+      '@tanstack/db': 1.0.0-rc.1.10(typescript@7.1.2)
+      svelte: 5.62.0(@typescript-eslint/types@8.76.0)
+    transitivePeerDependencies:
+      - typescript
 
   '@types/d3-array@3.2.2': {}
 

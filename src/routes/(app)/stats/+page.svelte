@@ -1,6 +1,19 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { getActivityStats, getCategoryStats, getOverviewStats } from '#lib/api/stats.remote.js';
+	import {
+		activitiesCollection,
+		activityCategoriesCollection,
+		categoriesCollection,
+		sessionsCollection
+	} from '#lib/db/collections.js';
+	import { groupCategoriesByActivity } from '#lib/db/catalog.js';
+	import {
+		computeActivityStats,
+		computeCategoryStats,
+		computeOverviewStats
+	} from '#lib/db/stats.js';
+	import { endOfDateKey, startOfDateKey } from '#lib/goals/index.js';
+	import { and, gte, lt, useLiveQuery } from '@tanstack/svelte-db';
 	import { getActivityDrawers } from '#lib/components/stats/activity-drawers.js';
 	import {
 		ActivityStatsCard,
@@ -39,23 +52,71 @@
 		};
 	});
 
-	const categoryStatsQuery = $derived(statsParams && getCategoryStats(statsParams));
-	const activityStatsQuery = $derived(statsParams && getActivityStats(statsParams));
-	const overviewStatsQuery = $derived(statsParams && getOverviewStats(statsParams));
+	const periodRange = $derived.by(() => {
+		if (!statsParams) return null;
+		return {
+			start: startOfDateKey(statsParams.startDate),
+			end: endOfDateKey(statsParams.endDate)
+		};
+	});
 
-	const categoryStats = $derived(categoryStatsQuery?.current ?? []);
-	const activityStats = $derived(activityStatsQuery?.current ?? []);
-	const overviewStats = $derived(overviewStatsQuery?.current ?? null);
+	const sessionsLiveQuery = useLiveQuery(
+		(q) =>
+			data.user && periodRange
+				? q
+						.from({ session: sessionsCollection })
+						.where(({ session }) =>
+							and(gte(session.startedAt, periodRange.start), lt(session.startedAt, periodRange.end))
+						)
+				: undefined,
+		[() => periodRange?.start, () => periodRange?.end, () => data.user]
+	);
+	const activitiesLiveQuery = useLiveQuery((q) =>
+		data.user ? q.from({ activity: activitiesCollection }) : undefined
+	);
+	const categoriesLiveQuery = useLiveQuery((q) =>
+		data.user ? q.from({ category: categoriesCollection }) : undefined
+	);
+	const linksLiveQuery = useLiveQuery((q) =>
+		data.user ? q.from({ link: activityCategoriesCollection }) : undefined
+	);
+
+	const categoriesByActivity = $derived.by(() => {
+		const categoriesById = new Map(
+			(categoriesLiveQuery.data ?? []).map((category) => [category.id, category])
+		);
+		return groupCategoriesByActivity(linksLiveQuery.data ?? [], categoriesById);
+	});
+	const activitiesById = $derived(
+		new Map((activitiesLiveQuery.data ?? []).map((activity) => [activity.id, activity]))
+	);
+
+	const periodSessions = $derived(sessionsLiveQuery.data ?? []);
+	const categoryStats = $derived.by(() =>
+		computeCategoryStats(periodSessions, categoriesByActivity)
+	);
+	const activityStats = $derived.by(() =>
+		computeActivityStats(periodSessions, activitiesById, categoriesByActivity)
+	);
+	const overviewStats = $derived.by(() =>
+		data.user ? computeOverviewStats(periodSessions, categoriesByActivity) : null
+	);
 
 	const statsLoading = $derived(
-		!overviewStatsQuery ||
-			overviewStatsQuery.loading ||
-			categoryStatsQuery?.loading === true ||
-			activityStatsQuery?.loading === true
+		!data.user ||
+			sessionsLiveQuery.isLoading ||
+			activitiesLiveQuery.isLoading ||
+			categoriesLiveQuery.isLoading ||
+			linksLiveQuery.isLoading
 	);
 
 	const statsError = $derived(
-		overviewStatsQuery?.error ?? categoryStatsQuery?.error ?? activityStatsQuery?.error
+		sessionsLiveQuery.isLoadingError ||
+			activitiesLiveQuery.isLoadingError ||
+			categoriesLiveQuery.isLoadingError ||
+			linksLiveQuery.isLoadingError
+			? { message: 'Failed to load statistics.' }
+			: null
 	);
 
 	function handlePeriodChange(period: StatsPeriod): void {

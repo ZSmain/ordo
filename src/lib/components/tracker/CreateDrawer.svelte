@@ -25,7 +25,8 @@
 	import { LayoutGrid, Plus } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
-	import { createActivity, createCategory } from '#lib/api/data.remote.js';
+	import { createActivityAction } from '#lib/db/actions.js';
+	import { categoriesCollection, tempId } from '#lib/db/collections.js';
 
 	interface Props {
 		open: boolean;
@@ -83,28 +84,31 @@
 	async function handleCreateActivity() {
 		if (!activityForm.name.trim() || selectedCategoryIds.length === 0 || isPending) return;
 
-		await submit('activity', () =>
-			createActivity({
+		await submit('activity', async () => {
+			const transaction = createActivityAction({
 				name: activityForm.name.trim(),
 				icon: activityForm.icon,
 				...(activityForm.dailyGoal && { dailyGoal: activityForm.dailyGoal }),
 				...(activityForm.weeklyGoal && { weeklyGoal: activityForm.weeklyGoal }),
 				...(activityForm.monthlyGoal && { monthlyGoal: activityForm.monthlyGoal }),
 				categoryIds: selectedCategoryIds.map(Number)
-			})
-		);
+			});
+			await transaction.when('settled');
+		});
 	}
 
 	async function handleCreateCategory() {
 		if (!categoryForm.name.trim() || isPending) return;
 
-		await submit('category', () =>
-			createCategory({
+		await submit('category', async () => {
+			const transaction = categoriesCollection.insert({
+				id: tempId(),
 				name: categoryForm.name.trim(),
 				color: categoryForm.color,
 				icon: categoryForm.icon
-			})
-		);
+			});
+			await transaction.when('settled');
+		});
 	}
 
 	function handleOpenChange(newOpen: boolean) {

@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { getSessionsForDate } from '#lib/api/daily.remote.js';
+	import { groupCategoriesByActivity } from '#lib/db/catalog.js';
+	import {
+		activitiesCollection,
+		activityCategoriesCollection,
+		categoriesCollection,
+		sessionsCollection
+	} from '#lib/db/collections.js';
+	import { and, eq, gte, isNull, lt, not, useLiveQuery } from '@tanstack/svelte-db';
 	import { AddSessionDrawer, SessionCard } from '#lib/components/daily/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
@@ -17,11 +24,61 @@
 	let calendarOpen = $state(false);
 	let addSessionOpen = $state(false);
 
-	const sessionsQuery = $derived.by(() => {
-		if (!data.user) return null;
-		const { start, end } = getDayRange(selectedDateValue);
-		return getSessionsForDate({ start: start.toISOString(), end: end.toISOString() });
+	const dayRange = $derived(getDayRange(selectedDateValue));
+
+	const sessionsLiveQuery = useLiveQuery(
+		(q) =>
+			data.user
+				? q
+						.from({ session: sessionsCollection })
+						.join(
+							{ activity: activitiesCollection },
+							({ session, activity }) => eq(session.activityId, activity.id),
+							'inner'
+						)
+						.where(({ session }) =>
+							and(
+								gte(session.startedAt, dayRange.start),
+								lt(session.startedAt, dayRange.end),
+								not(isNull(session.stoppedAt))
+							)
+						)
+						.orderBy(({ session }) => session.startedAt, 'asc')
+						.select(({ session, activity }) => ({
+							id: session.id,
+							activityId: session.activityId,
+							startedAt: session.startedAt,
+							stoppedAt: session.stoppedAt,
+							duration: session.duration,
+							notes: session.notes,
+							activity: { id: activity.id, name: activity.name, icon: activity.icon }
+						}))
+				: undefined,
+		[() => dayRange.start, () => dayRange.end, () => data.user]
+	);
+
+	const categoriesLiveQuery = useLiveQuery((q) =>
+		data.user ? q.from({ category: categoriesCollection }) : undefined
+	);
+	const linksLiveQuery = useLiveQuery((q) =>
+		data.user ? q.from({ link: activityCategoriesCollection }) : undefined
+	);
+
+	const categoriesByActivity = $derived.by(() => {
+		const categoriesById = new Map(
+			(categoriesLiveQuery.data ?? []).map((category) => [category.id, category])
+		);
+		return groupCategoriesByActivity(linksLiveQuery.data ?? [], categoriesById);
 	});
+
+	const sessionsLoading = $derived(sessionsLiveQuery.isLoading);
+
+	const sessions = $derived.by(() =>
+		(sessionsLiveQuery.data ?? []).map((session) => ({
+			...session,
+			categories: categoriesByActivity.get(session.activityId) ?? []
+		}))
+	);
 
 	function goToPreviousDay() {
 		selectedDateValue = selectedDateValue.subtract({ days: 1 });
@@ -68,8 +125,6 @@
 		</div>
 	{/snippet}
 
-	{const sessions = $derived(sessionsQuery?.current ?? [])}
-
 	<div
 		class={[
 			'relative grid h-full w-full',
@@ -94,7 +149,11 @@
 			<ScrollArea class="h-full">
 				<div class="p-4">
 					<div class="space-y-4">
-						{#if sessions.length === 0}
+						{#if sessionsLoading}
+							<div class="py-8 text-center">
+								<p class="text-muted-foreground">Loading sessions...</p>
+							</div>
+						{:else if sessions.length === 0}
 							<div class="py-8 text-center">
 								<p class="text-muted-foreground">No sessions recorded for this day.</p>
 								<p class="mt-2 text-sm text-muted-foreground">

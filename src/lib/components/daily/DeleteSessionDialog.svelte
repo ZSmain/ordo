@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { deleteSession } from '#lib/api/daily.remote.js';
+	import { sessionsCollection } from '#lib/db/collections.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { formatDuration, formatTimeRange } from '#lib/time/index.js';
 	import type { SessionDetailsDto } from '#lib/tracker/dtos.js';
 	import { Trash } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import { sessionViews } from './session-views.js';
 
 	interface Props {
 		open: boolean;
@@ -25,7 +24,7 @@
 			loading = true;
 			error = null;
 
-			await deleteSession({ sessionId: session.id }).updates(...sessionViews);
+			await sessionsCollection.delete(session.id).when('settled');
 
 			toast.success('Session deleted');
 			onSessionDeleted?.();

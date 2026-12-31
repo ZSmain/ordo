@@ -1,9 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { assembleCategoriesWithActivities } from '#lib/db/catalog.js';
 	import {
-		getArchivedCategoriesWithActivities,
-		getCategoriesWithActivities
-	} from '#lib/api/data.remote.js';
+		activitiesCollection,
+		activityCategoriesCollection,
+		categoriesCollection,
+		goalHistoryCollection,
+		sessionsCollection
+	} from '#lib/db/collections.js';
+	import { eq, useLiveQuery } from '@tanstack/svelte-db';
 	import {
 		ActivityList,
 		CategorySelector,
@@ -54,13 +59,81 @@
 
 	const user = $derived(page.data?.user);
 
-	const categoriesQuery = $derived(user ? getCategoriesWithActivities() : null);
-	const archivedCategoriesQuery = $derived(
-		user && currentTab === 'archived' ? getArchivedCategoriesWithActivities() : null
+	const categoriesLiveQuery = useLiveQuery((q) =>
+		user?.id
+			? q.from({ category: categoriesCollection }).orderBy(({ category }) => category.name, 'asc')
+			: undefined
+	);
+	const activitiesLiveQuery = useLiveQuery((q) =>
+		user?.id ? q.from({ activity: activitiesCollection }) : undefined
+	);
+	const activityCategoriesLiveQuery = useLiveQuery((q) =>
+		user?.id
+			? q
+					.from({ link: activityCategoriesCollection })
+					.join(
+						{ category: categoriesCollection },
+						({ link, category }) => eq(link.categoryId, category.id),
+						'inner'
+					)
+					.select(({ link, category }) => ({
+						activityId: link.activityId,
+						categoryId: category.id,
+						name: category.name,
+						color: category.color,
+						icon: category.icon
+					}))
+			: undefined
+	);
+	const goalHistoryLiveQuery = useLiveQuery((q) =>
+		user?.id ? q.from({ goal: goalHistoryCollection }) : undefined
+	);
+	useLiveQuery((q) =>
+		user?.id
+			? q.from({ session: sessionsCollection }).where(({ session }) => eq(session.isActive, true))
+			: undefined
 	);
 
-	const selectorQuery = $derived(
-		currentTab === 'archived' ? archivedCategoriesQuery : categoriesQuery
+	const catalogLoading = $derived(
+		categoriesLiveQuery.isLoading ||
+			activitiesLiveQuery.isLoading ||
+			activityCategoriesLiveQuery.isLoading ||
+			goalHistoryLiveQuery.isLoading
+	);
+	const catalogError = $derived(
+		categoriesLiveQuery.isLoadingError ||
+			activitiesLiveQuery.isLoadingError ||
+			activityCategoriesLiveQuery.isLoadingError ||
+			goalHistoryLiveQuery.isLoadingError
+			? { status: 500, message: 'Failed to load categories' }
+			: null
+	);
+
+	const categoriesWithActivities = $derived.by(() =>
+		user?.id
+			? assembleCategoriesWithActivities(
+					categoriesLiveQuery.data ?? [],
+					activitiesLiveQuery.data ?? [],
+					activityCategoriesLiveQuery.data ?? [],
+					goalHistoryLiveQuery.data ?? [],
+					false
+				)
+			: []
+	);
+	const archivedCategoriesWithActivities = $derived.by(() =>
+		user?.id
+			? assembleCategoriesWithActivities(
+					categoriesLiveQuery.data ?? [],
+					activitiesLiveQuery.data ?? [],
+					activityCategoriesLiveQuery.data ?? [],
+					goalHistoryLiveQuery.data ?? [],
+					true
+				)
+			: []
+	);
+
+	const selectorCategories = $derived(
+		currentTab === 'archived' ? archivedCategoriesWithActivities : categoriesWithActivities
 	);
 
 	function openCreate(tab: CreateTab) {
@@ -69,11 +142,11 @@
 	}
 
 	const fabCreateTab = $derived(
-		(categoriesQuery?.current ?? []).some((category) => category.id !== 0) ? 'activity' : 'category'
+		categoriesWithActivities.some((category) => category.id !== 0) ? 'activity' : 'category'
 	);
 
 	const selectedActivities = $derived.by(() =>
-		projectSelectedActivities(categoriesQuery?.current, selectionStore.current)
+		projectSelectedActivities(categoriesWithActivities, selectionStore.current)
 	);
 
 	function handleCategorySelectionChange(categoryIds: string[]) {
@@ -203,14 +276,14 @@
 		}
 	});
 
-	const favoriteActivities = $derived.by(() => projectFavoriteActivities(categoriesQuery?.current));
+	const favoriteActivities = $derived.by(() => projectFavoriteActivities(categoriesWithActivities));
 
 	const hasActivitiesInSelection = $derived(
 		selectedActivities.some((item) => !item.activity.archived)
 	);
 
 	const archivedSelectedActivities = $derived.by(() =>
-		projectSelectedActivities(archivedCategoriesQuery?.current, selectionStore.current)
+		projectSelectedActivities(archivedCategoriesWithActivities, selectionStore.current)
 	);
 </script>
 
@@ -224,7 +297,7 @@
 	<div class="p-4">
 		{#if timerStore.current.isActive}
 			<Timer onStop={stopTimer} />
-		{:else if (categoriesQuery?.current?.length ?? 0) > 0}
+		{:else if categoriesWithActivities.length > 0}
 			<div class="px-4 py-8 text-center">
 				<div class="mb-2 text-xl font-semibold text-foreground">
 					Click on activity to start tracking
@@ -234,7 +307,7 @@
 			<Separator />
 		{/if}
 
-		{#if !categoriesQuery?.loading && !categoriesQuery?.error && (categoriesQuery?.current?.length ?? 0) === 0}
+		{#if !catalogLoading && !catalogError && categoriesWithActivities.length === 0}
 			<EmptyState type="no-categories" onCreateCategory={() => openCreate('category')} />
 		{:else}
 			<div class="mt-8 space-y-4">
@@ -266,14 +339,14 @@
 
 				{#if currentTab !== 'favorites'}
 					<CategorySelector
-						categories={selectorQuery?.current ?? []}
+						categories={selectorCategories}
 						selectedCategoryIds={selectionStore.current.selectedCategoryIds}
 						filterMode={selectionStore.current.filterMode}
 						onFilterModeChange={handleFilterModeChange}
 						onClearSelection={handleClearCategorySelection}
 						onSelectedCategoryIdsChange={handleCategorySelectionChange}
-						loading={selectorQuery?.loading ?? false}
-						error={selectorQuery?.error ?? null}
+						loading={catalogLoading}
+						error={catalogError}
 					/>
 				{/if}
 
@@ -298,7 +371,7 @@
 						/>
 					{:else if selectionStore.current.selectedCategoryIds.length === 0}
 						<EmptyState type="no-selection" />
-					{:else if archivedCategoriesQuery?.loading}
+					{:else if catalogLoading}
 						<div class="py-6 text-center">
 							<p class="text-sm text-muted-foreground">Loading archived activities...</p>
 						</div>

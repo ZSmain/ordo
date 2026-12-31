@@ -1,5 +1,12 @@
-import { getActiveSession, startTimerSession, stopTimerSession } from '#lib/api/data.remote.js';
+import { startTimerAction, stopTimerAction } from '#lib/db/actions.js';
+import {
+	activitiesCollection,
+	activityCategoriesCollection,
+	categoriesCollection,
+	sessionsCollection
+} from '#lib/db/collections.js';
 import type { StartedSessionDto, StoppedSessionDto } from '#lib/tracker/dtos.js';
+import { eq, queryOnce } from '@tanstack/db';
 import { toast } from 'svelte-sonner';
 import { restoreTimerFromDatabase, timerStore, type TimerState } from './timer';
 
@@ -45,38 +52,32 @@ function queueMutation<T>(task: () => Promise<T>): Promise<T> {
 	return result;
 }
 
-function createOptimisticActiveSession({
-	activityId,
-	activityName,
-	categoryName
-}: TrackerSessionInput) {
-	const now = new Date();
-
-	return {
-		session: {
-			id: -1,
-			activityId,
-			startedAt: now,
-			isActive: true,
-			notes: null
-		},
-		activity: {
-			id: activityId,
-			name: activityName,
-			icon: '⏱️'
-		},
-		category: {
-			name: categoryName
-		}
-	};
-}
-
 function isSameTimerState(nextState: TimerState) {
 	return (
 		timerStore.current.isActive === nextState.isActive &&
 		timerStore.current.sessionId === nextState.sessionId &&
 		timerStore.current.activityId === nextState.activityId &&
 		timerStore.current.notes === nextState.notes
+	);
+}
+
+function representativeCategoryName(activityId: number): string {
+	const categoryIds = activityCategoriesCollection.toArray
+		.filter((link) => link.activityId === activityId)
+		.map((link) => link.categoryId);
+	const names = categoryIds
+		.map((id) => categoriesCollection.get(id)?.name)
+		.filter((name): name is string => Boolean(name))
+		.sort((a, b) => a.localeCompare(b));
+	return names[0] ?? 'Uncategorized';
+}
+
+async function findActiveSessionRow() {
+	return queryOnce((q) =>
+		q
+			.from({ session: sessionsCollection })
+			.where(({ session }) => eq(session.isActive, true))
+			.findOne()
 	);
 }
 
@@ -89,23 +90,42 @@ async function resolveSessionIdForStop(previousState: TimerState) {
 		return null;
 	}
 
-	const activeSession = await getActiveSession();
+	const loaded = sessionsCollection.toArray.find(
+		(session) => session.isActive && session.activityId === previousState.activityId
+	);
+	if (loaded && loaded.id > 0) return loaded.id;
 
-	if (!activeSession || activeSession.activity.id !== previousState.activityId) {
+	const activeSession = await findActiveSessionRow();
+	if (!activeSession || activeSession.activityId !== previousState.activityId) {
 		return null;
 	}
 
-	return activeSession.session.id;
+	return activeSession.id;
 }
 
 async function reconcile() {
 	await mutationChain.catch(() => undefined);
 
 	try {
-		const activeSession = await getActiveSession();
+		const activeSession = await findActiveSessionRow();
 
 		if (activeSession) {
-			const nextState = restoreTimerFromDatabase(activeSession);
+			const activity = activitiesCollection.get(activeSession.activityId);
+			const nextState = restoreTimerFromDatabase({
+				session: {
+					id: activeSession.id,
+					activityId: activeSession.activityId,
+					startedAt: activeSession.startedAt,
+					isActive: activeSession.isActive,
+					notes: activeSession.notes
+				},
+				activity: {
+					id: activeSession.activityId,
+					name: activity?.name ?? '',
+					icon: activity?.icon ?? ''
+				},
+				category: { name: representativeCategoryName(activeSession.activityId) }
+			});
 
 			if (!isSameTimerState(nextState)) {
 				timerStore.set(nextState);
@@ -130,15 +150,24 @@ async function start(input: TrackerSessionInput): Promise<StartedSessionDto | nu
 
 	return queueMutation(async () => {
 		try {
-			const session = await startTimerSession({ activityId: input.activityId }).updates(
-				getActiveSession().withOverride(() => createOptimisticActiveSession(input))
+			const transaction = startTimerAction({ activityId: input.activityId });
+			await transaction.when('settled');
+
+			const started = sessionsCollection.toArray.find(
+				(session) => session.isActive && session.activityId === input.activityId
 			);
+			if (!started) throw new Error('Started session did not sync back');
 
 			if (isCurrentOperation(operationId)) {
-				timerStore.updateSessionId(session.id);
+				timerStore.updateSessionId(started.id);
 			}
 
-			return session;
+			return {
+				id: started.id,
+				activityId: started.activityId,
+				startedAt: started.startedAt,
+				isActive: started.isActive
+			} satisfies StartedSessionDto;
 		} catch (error) {
 			if (isRedirect(error)) {
 				throw error;
@@ -174,11 +203,21 @@ async function stop(): Promise<StoppedSessionDto | null> {
 		}
 
 		try {
-			const session = await stopTimerSession({ sessionId }).updates(
-				getActiveSession().withOverride(() => null)
-			);
+			const transaction = stopTimerAction({ sessionId });
+			await transaction.when('settled');
 
-			return session;
+			const stopped = sessionsCollection.get(sessionId);
+			if (!stopped) throw new Error('Stopped session did not sync back');
+
+			return {
+				id: stopped.id,
+				activityId: stopped.activityId,
+				startedAt: stopped.startedAt,
+				stoppedAt: stopped.stoppedAt,
+				duration: stopped.duration,
+				notes: stopped.notes,
+				isActive: stopped.isActive
+			} satisfies StoppedSessionDto;
 		} catch (error) {
 			if (isRedirect(error)) {
 				throw error;

@@ -14,7 +14,8 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { ToggleGroup, ToggleGroupItem } from '#lib/components/ui/toggle-group/index.js';
 
-	import { getCategoriesWithActivities } from '#lib/api/data.remote.js';
+	import { categoriesCollection } from '#lib/db/collections.js';
+	import { useLiveQuery } from '@tanstack/svelte-db';
 
 	interface Props {
 		form: ActivityFormValue;
@@ -23,9 +24,11 @@
 
 	let { form, selectedCategoryIds = $bindable() }: Props = $props();
 
-	const categoriesQuery = $derived.by(() => getCategoriesWithActivities());
+	const categoriesLiveQuery = useLiveQuery((q) =>
+		q.from({ category: categoriesCollection }).orderBy(({ category }) => category.name, 'asc')
+	);
 	const assignableCategories = $derived.by(() =>
-		(categoriesQuery.current ?? []).filter((category) => category.id !== 0)
+		(categoriesLiveQuery.data ?? []).filter((category) => category.id !== 0)
 	);
 </script>
 

@@ -12,7 +12,7 @@
 </script>
 
 <script lang="ts">
-	import { updateSessionNotes } from '#lib/api/data.remote.js';
+	import { updateSessionNotesAction } from '#lib/db/actions.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -108,7 +108,7 @@
 			.then(async () => {
 				saveStatus = 'saving';
 				try {
-					await updateSessionNotes({ sessionId, notes: snapshot });
+					await updateSessionNotesAction({ sessionId, notes: snapshot }).when('settled');
 					if (snapshot === draft) {
 						lastSaved = snapshot;
 						saveStatus = 'saved';

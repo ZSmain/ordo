@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { getCategoriesWithActivities, updateActivity } from '#lib/api/data.remote.js';
+	import { updateActivityAction } from '#lib/db/actions.js';
+	import { categoriesCollection } from '#lib/db/collections.js';
+	import { useLiveQuery } from '@tanstack/svelte-db';
 	import { IconPicker } from '#lib/components/icon-picker/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
@@ -38,9 +40,11 @@
 
 	let isPending = $state(false);
 
-	const categoriesQuery = $derived.by(() => getCategoriesWithActivities());
+	const categoriesLiveQuery = useLiveQuery((q) =>
+		q.from({ category: categoriesCollection }).orderBy(({ category }) => category.name, 'asc')
+	);
 	const assignableCategories = $derived.by(() =>
-		(categoriesQuery.current ?? []).filter((category) => category.id !== 0)
+		(categoriesLiveQuery.data ?? []).filter((category) => category.id !== 0)
 	);
 
 	/** Prefer pending goals (scheduled tomorrow change) for editing, falling back to current. */
@@ -68,15 +72,17 @@
 
 		isPending = true;
 		try {
-			await updateActivity({
+			const transaction = updateActivityAction({
 				id: activity.id,
 				name: activityForm.name.trim(),
 				icon: activityForm.icon,
 				dailyGoal: activityForm.dailyGoal ?? null,
 				weeklyGoal: activityForm.weeklyGoal ?? null,
 				monthlyGoal: activityForm.monthlyGoal ?? null,
+				goalsProvided: true,
 				categoryIds: selectedCategoryIds.map((id) => parseInt(id))
 			});
+			await transaction.when('settled');
 
 			open = false;
 			onOpenChange?.(false);

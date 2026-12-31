@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { deleteCategory } from '#lib/api/data.remote.js';
+	import { deleteCategoryAction } from '#lib/db/actions.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Card, CardContent } from '#lib/components/ui/card/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
@@ -67,7 +67,7 @@
 		const categoryName = categoryToDelete.name;
 
 		try {
-			await deleteCategory({ id: categoryToDelete.id });
+			await deleteCategoryAction({ id: categoryToDelete.id }).when('settled');
 
 			toast.success(`"${categoryName}" deleted`);
 			deleteDialogOpen = false;

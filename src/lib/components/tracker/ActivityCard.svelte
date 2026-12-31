@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { archiveActivity, deleteActivity, setActivityFavorite } from '#lib/api/data.remote.js';
+	import { archiveActivityAction, deleteActivityAction } from '#lib/db/actions.js';
+	import { activitiesCollection } from '#lib/db/collections.js';
 	import ActivityMenuItems from '#lib/components/stats/ActivityMenuItems.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
@@ -66,10 +67,10 @@
 		const nextFavoriteState = !activity.favorite;
 
 		try {
-			await setActivityFavorite({
-				id: activity.id,
-				favorite: nextFavoriteState
+			const transaction = activitiesCollection.update(activity.id, (draft) => {
+				draft.favorite = nextFavoriteState;
 			});
+			await transaction.when('settled');
 
 			toast.success(
 				nextFavoriteState
@@ -95,10 +96,7 @@
 		const idSnapshot = activity.id;
 
 		try {
-			await archiveActivity({
-				id: idSnapshot,
-				archived: targetArchived
-			});
+			await archiveActivityAction({ id: idSnapshot, archived: targetArchived }).when('settled');
 
 			if (wasArchived) {
 				toast.success(`"${nameSnapshot}" ${actionName}`);
@@ -110,7 +108,10 @@
 						label: 'Undo',
 						onClick: async () => {
 							try {
-								await archiveActivity({ id: idSnapshot, archived: false });
+								await archiveActivityAction({
+									id: idSnapshot,
+									archived: false
+								}).when('settled');
 								toast.success(`"${nameSnapshot}" unarchived`);
 							} catch {
 								toast.error('Failed to undo archive');
@@ -142,7 +143,7 @@
 		const activityName = activity.name;
 
 		try {
-			await deleteActivity({ id: activity.id });
+			await deleteActivityAction({ id: activity.id }).when('settled');
 
 			toast.success(`"${activityName}" deleted`);
 			deleteDialogOpen = false;

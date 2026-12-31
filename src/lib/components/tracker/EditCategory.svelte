@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { updateCategory } from '#lib/api/data.remote.js';
+	import { categoriesCollection } from '#lib/db/collections.js';
 	import { IconPicker } from '#lib/components/icon-picker/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
@@ -49,12 +49,12 @@
 
 		isPending = true;
 		try {
-			await updateCategory({
-				id: category.id,
-				name: categoryForm.name.trim(),
-				color: categoryForm.color,
-				icon: categoryForm.icon
+			const transaction = categoriesCollection.update(category.id, (draft) => {
+				draft.name = categoryForm.name.trim();
+				draft.color = categoryForm.color;
+				draft.icon = categoryForm.icon;
 			});
+			await transaction.when('settled');
 
 			open = false;
 			onOpenChange?.(false);
